@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "name": "architecture-collaboration",
+      "owned": [
+        "AGENTS.md",
+        "agents/codesign_auditor.toml",
+        "agents/codesign_evidence.toml",
+        "agents/codesign_implementer.toml",
+        "skills/decision-led-engineering"
+      ],
+      "dependencies": []
+    },
+    {
+      "name": "hatch-pet",
+      "owned": [
+        "skills/hatch-pet"
+      ],
+      "dependencies": [
+        "system:imagegen"
+      ]
+    }
+  ]
+}

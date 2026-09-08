@@ -1,0 +1,350 @@
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('codex-collaboration-kit-test-' + [guid]::NewGuid().ToString('N'))
+$passed = 0
+$junctions = New-Object System.Collections.Generic.List[string]
+
+function Assert-True {
+    param([Parameter(Mandatory = $true)][bool]$Condition, [Parameter(Mandatory = $true)][string]$Message)
+    if (!$Condition) {
+        throw "ASSERTION FAILED: $Message"
+    }
+    $script:passed++
+}
+
+function Assert-Contains {
+    param([Parameter(Mandatory = $true)][object[]]$Output, [Parameter(Mandatory = $true)][string]$Text)
+    Assert-True -Condition (($Output -join "`n") -match [regex]::Escape($Text)) -Message "output contains '$Text'"
+}
+
+function Get-TreeSnapshot {
+    param([Parameter(Mandatory = $true)][string]$Root)
+    if (!(Test-Path -LiteralPath $Root -PathType Container)) {
+        return @()
+    }
+    return @(
+        Get-ChildItem -LiteralPath $Root -Force -Recurse -File |
+            Sort-Object FullName |
+            ForEach-Object {
+                $relative = $_.FullName.Substring($Root.Length).TrimStart('\', '/')
+                '{0}|{1}' -f $relative, (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+            }
+    )
+}
+
+function Invoke-Captured {
+    param(
+        [Parameter(Mandatory = $true)][string]$ScriptPath,
+        [Parameter(Mandatory = $true)][string[]]$Arguments
+    )
+    $script:capturedOutput = @()
+    $script:capturedError = $null
+    $parameterMap = @{}
+    for ($index = 0; $index -lt $Arguments.Count; $index++) {
+        $token = $Arguments[$index]
+        if ($token -notmatch '^-(.+)$') {
+            throw "Test argument is not a named parameter: $token"
+        }
+        $name = $Matches[1]
+        if ($name -eq 'Apply') {
+            $parameterMap[$name] = $true
+        } elseif (($index + 1) -lt $Arguments.Count -and $Arguments[$index + 1] -notmatch '^-.+') {
+            $index++
+            $parameterMap[$name] = $Arguments[$index]
+        } else {
+            $parameterMap[$name] = $true
+        }
+    }
+    try {
+        $buffer = New-Object System.Collections.Generic.List[object]
+        & $ScriptPath @parameterMap 2>&1 | ForEach-Object { [void]$buffer.Add($_) }
+        $script:capturedOutput = @($buffer.ToArray())
+        return $true
+    } catch {
+        if ($null -ne $buffer) {
+            $script:capturedOutput = @($buffer.ToArray())
+        }
+        $script:capturedError = $_.Exception.Message
+        return $false
+    }
+}
+
+function Get-PlanHashFromOutput {
+    param([Parameter(Mandatory = $true)][object[]]$Output)
+    $matches = @($Output | Where-Object { $_ -match '^PLANHASH [0-9a-f]{64}$' })
+    Assert-True -Condition ($matches.Count -eq 1) -Message 'exactly one PLANHASH is printed'
+    return ($matches[0] -split ' ')[1]
+}
+
+function Write-TestFile {
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Content)
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+    [IO.File]::WriteAllText($Path, $Content)
+}
+
+function New-TestJunction {
+    param([Parameter(Mandatory = $true)][string]$Link, [Parameter(Mandatory = $true)][string]$Target)
+    New-Item -ItemType Junction -Path $Link -Target $Target -ErrorAction Stop | Out-Null
+    $item = Get-Item -LiteralPath $Link -Force
+    Assert-True -Condition ([bool]($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) -Message "junction created: $Link"
+    [void]$script:junctions.Add($Link)
+}
+
+try {
+    New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
+    $testRepo = Join-Path $testRoot 'repo'
+    Copy-Item -LiteralPath $repoRoot -Destination $testRepo -Recurse -Force
+    $installHome = Join-Path $testRoot 'install-home'
+    New-Item -ItemType Directory -Force -Path $installHome | Out-Null
+    Write-TestFile -Path (Join-Path $installHome 'AGENTS.md') -Content 'old-agents'
+    Write-TestFile -Path (Join-Path $installHome 'keep.txt') -Content 'keep-extra'
+
+    $installScript = Join-Path $testRepo 'install.ps1'
+    $syncScript = Join-Path $testRepo 'sync.ps1'
+
+    $installBefore = Get-TreeSnapshot -Root $installHome
+    Assert-True -Condition (Invoke-Captured -ScriptPath $installScript -Arguments @('-Component', 'architecture-collaboration', '-CodexHome', $installHome)) -Message 'install preview succeeds'
+    Assert-Contains -Output $capturedOutput -Text 'PREVIEW ONLY; no files written'
+    Assert-True -Condition ((Get-TreeSnapshot -Root $installHome) -join "`n" -eq ($installBefore -join "`n")) -Message 'install preview writes nothing'
+
+    Assert-True -Condition (Invoke-Captured -ScriptPath $installScript -Arguments @('-Apply', '-Component', 'architecture-collaboration', '-CodexHome', $installHome)) -Message 'install apply succeeds'
+    Assert-Contains -Output $capturedOutput -Text 'BACKUP AGENTS.md'
+    Assert-True -Condition (@(Get-ChildItem -LiteralPath $installHome -Filter 'AGENTS.md.incomplete-backup-*' -File).Count -eq 1) -Message 'install creates one timestamped backup'
+    $backup = Get-ChildItem -LiteralPath $installHome -Filter 'AGENTS.md.incomplete-backup-*' -File | Select-Object -First 1
+    Assert-True -Condition ([IO.File]::ReadAllText($backup.FullName) -eq 'old-agents') -Message 'backup preserves overwritten content'
+    Assert-True -Condition ([IO.File]::ReadAllText((Join-Path $installHome 'keep.txt')) -eq 'keep-extra') -Message 'install preserves extra target files'
+    Assert-True -Condition (Test-Path -LiteralPath (Join-Path $installHome 'agents\codesign_auditor.toml')) -Message 'install adds agent payload'
+
+    $live = Join-Path $testRoot 'live'
+    New-Item -ItemType Directory -Force -Path (Join-Path $live 'agents'),(Join-Path $live 'skills\decision-led-engineering'),(Join-Path $live 'skills\NewSkill') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $testRepo 'payload\AGENTS.md') -Destination (Join-Path $live 'AGENTS.md')
+    Copy-Item -LiteralPath (Join-Path $testRepo 'payload\skills\decision-led-engineering\SKILL.md') -Destination (Join-Path $live 'skills\decision-led-engineering\SKILL.md')
+    Write-TestFile -Path (Join-Path $live 'agents\new_agent.toml') -Content 'name = "new_agent"'
+    Write-TestFile -Path (Join-Path $live 'skills\NewSkill\SKILL.md') -Content 'new skill'
+    Write-TestFile -Path (Join-Path $live 'skills\NewSkill\assets\good.txt') -Content 'safe asset'
+
+    foreach ($blocked in @(
+        'agents\auth.toml', 'agents\credentials.toml', 'agents\token-store.toml',
+        'skills\NewSkill\.env.local', 'skills\NewSkill\secrets.txt',
+        'skills\NewSkill\tokens.db', 'skills\NewSkill\state.sqlite-wal',
+        'skills\NewSkill\compiled.pyc', 'skills\NewSkill\__pycache__\module.pyc',
+        'skills\NewSkill\debug.log', 'skills\NewSkill\state.tmp',
+        'skills\NewSkill\run.temp', 'skills\NewSkill\resource.lock',
+        'skills\NewSkill\debug.log.1', 'skills\NewSkill\state.tmp.part',
+        'skills\NewSkill\run.temp-old', 'skills\NewSkill\resource.lock_old',
+        'skills\NewSkill\cache\ignored.txt', 'skills\.system\SKILL.md',
+        'skills\plugins\SKILL.md', 'skills\cache\SKILL.md',
+        'skills\backup.incomplete-backup-1\SKILL.md'
+    )) {
+        Write-TestFile -Path (Join-Path $live $blocked) -Content 'must not enter repository'
+    }
+
+    $payloadBeforeSyncPreview = Get-TreeSnapshot -Root (Join-Path $testRepo 'payload')
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-CodexHome', $live)) -Message 'all-components sync preview succeeds'
+    Assert-Contains -Output $capturedOutput -Text 'ALL-COMPONENTS PREVIEW'
+    Assert-True -Condition (@($capturedOutput | Where-Object { $_ -match '^PLANHASH ' }).Count -eq 0) -Message 'all-components preview has no apply PlanHash'
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Component', 'NewSkill', '-CodexHome', $live)) -Message 'new skill sync preview succeeds'
+    Assert-Contains -Output $capturedOutput -Text 'PLANHASH '
+    Assert-Contains -Output $capturedOutput -Text 'CANDIDATE NewSkill'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED skills\NewSkill\.env.local'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED skills\NewSkill\tokens.db'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED skills\NewSkill\debug.log'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED skills\NewSkill\state.tmp'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED skills\NewSkill\run.temp'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED skills\NewSkill\resource.lock'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED skills\NewSkill\debug.log.1'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED skills\NewSkill\state.tmp.part'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED skills\NewSkill\run.temp-old'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED skills\NewSkill\resource.lock_old'
+    Assert-True -Condition ((Get-TreeSnapshot -Root (Join-Path $testRepo 'payload')) -join "`n" -eq ($payloadBeforeSyncPreview -join "`n")) -Message 'sync preview writes nothing'
+    $firstPlanHash = Get-PlanHashFromOutput -Output $capturedOutput
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Component', 'NewSkill', '-CodexHome', $live)) -Message 'repeated sync preview succeeds'
+    $repeatedPlanHash = Get-PlanHashFromOutput -Output $capturedOutput
+    Assert-True -Condition ($repeatedPlanHash -eq $firstPlanHash) -Message 'repeated identical preview has stable PlanHash'
+
+    $staleRepoBefore = Get-TreeSnapshot -Root $testRepo
+    Write-TestFile -Path (Join-Path $live 'skills\NewSkill\assets\later.txt') -Content 'later'
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath $syncScript -Arguments @('-Apply', '-Component', 'NewSkill', '-PlanHash', $firstPlanHash, '-CodexHome', $live))) -Message 'changed live candidate rejects stale PlanHash'
+    Assert-True -Condition ($capturedError -match 'PLANHASH mismatch') -Message 'stale PlanHash reports mismatch'
+    Assert-True -Condition ((Get-TreeSnapshot -Root $testRepo) -join "`n" -eq ($staleRepoBefore -join "`n")) -Message 'stale PlanHash preserves complete repository'
+
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Component', 'NewSkill', '-CodexHome', $live)) -Message 'sync preview after change succeeds'
+    $secondPlanHash = Get-PlanHashFromOutput -Output $capturedOutput
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Apply', '-Component', 'NewSkill', '-PlanHash', $secondPlanHash, '-CodexHome', $live)) -Message "sync apply with preview PlanHash succeeds: $capturedError"
+    Assert-True -Condition (Test-Path -LiteralPath (Join-Path $testRepo 'payload\skills\NewSkill\assets\good.txt')) -Message 'sync adds safe skill asset'
+    Assert-True -Condition (Test-Path -LiteralPath (Join-Path $testRepo 'payload\skills\NewSkill\assets\later.txt')) -Message 'sync adds newly confirmed skill file'
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Component', 'agent-new_agent', '-CodexHome', $live)) -Message 'unknown agent sync preview succeeds'
+    $agentPlanHash = Get-PlanHashFromOutput -Output $capturedOutput
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Apply', '-Component', 'agent-new_agent', '-PlanHash', $agentPlanHash, '-CodexHome', $live)) -Message 'unknown agent sync apply succeeds'
+    Assert-True -Condition (Test-Path -LiteralPath (Join-Path $testRepo 'payload\agents\new_agent.toml')) -Message 'sync adds new agent'
+    foreach ($blocked in @('auth.toml','credentials.toml','token-store.toml')) {
+        Assert-True -Condition (!(Test-Path -LiteralPath (Join-Path $testRepo ('payload\agents\' + $blocked)))) -Message "sync excludes $blocked"
+    }
+    foreach ($blocked in @('.env.local','secrets.txt','tokens.db','state.sqlite-wal','compiled.pyc','debug.log','state.tmp','run.temp','resource.lock','debug.log.1','state.tmp.part','run.temp-old','resource.lock_old')) {
+        Assert-True -Condition (!(Test-Path -LiteralPath (Join-Path $testRepo ('payload\skills\NewSkill\' + $blocked)))) -Message "sync excludes $blocked"
+    }
+    Assert-True -Condition (!(Test-Path -LiteralPath (Join-Path $testRepo 'payload\skills\NewSkill\__pycache__'))) -Message 'sync excludes __pycache__'
+    Assert-True -Condition (!(Test-Path -LiteralPath (Join-Path $testRepo 'payload\skills\.system'))) -Message 'sync excludes .system'
+    Assert-True -Condition (!(Test-Path -LiteralPath (Join-Path $testRepo 'payload\skills\plugins'))) -Message 'sync excludes plugins'
+    Assert-True -Condition (!(Test-Path -LiteralPath (Join-Path $testRepo 'payload\skills\cache'))) -Message 'sync excludes cache'
+    Assert-True -Condition (!(Test-Path -LiteralPath (Join-Path $testRepo 'payload\skills\backup.incomplete-backup-1'))) -Message 'sync excludes incomplete backups'
+
+    $repoExtra = Join-Path $testRepo 'payload\skills\repo-only\keep.txt'
+    Write-TestFile -Path $repoExtra -Content 'must remain'
+    $liveAgents = Join-Path $live 'AGENTS.md'
+    [IO.File]::Delete($liveAgents)
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Component', 'architecture-collaboration', '-CodexHome', $live)) -Message 'sync preview handles live deletion without repository deletion'
+    Assert-Contains -Output $capturedOutput -Text 'EXCLUDED AGENTS.md (not present; repository content is not deleted)'
+    $missingPlanHash = Get-PlanHashFromOutput -Output $capturedOutput
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Apply', '-Component', 'architecture-collaboration', '-PlanHash', $missingPlanHash, '-CodexHome', $live)) -Message 'sync apply handles live deletion without repository deletion'
+    Assert-True -Condition (Test-Path -LiteralPath (Join-Path $testRepo 'payload\AGENTS.md')) -Message 'live deletion does not delete repository AGENTS'
+    Assert-True -Condition (Test-Path -LiteralPath $repoExtra) -Message 'live deletion does not delete repository extras'
+
+    $repoBeforeConflict = Get-TreeSnapshot -Root (Join-Path $testRepo 'payload')
+    Write-TestFile -Path (Join-Path $live 'skills\NewSkill\SKILL.md') -Content 'changed after repository admission'
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath $syncScript -Arguments @('-Component', 'NewSkill', '-CodexHome', $live))) -Message 'existing repository difference is a conflict'
+    Assert-Contains -Output $capturedOutput -Text 'CONFLICT skills\NewSkill\SKILL.md'
+    $conflictHash = Get-PlanHashFromOutput -Output $capturedOutput
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath $syncScript -Arguments @('-Apply', '-Component', 'NewSkill', '-PlanHash', $conflictHash, '-CodexHome', $live))) -Message 'Apply refuses repository conflict'
+    Assert-True -Condition ($capturedError -match 'repository conflict') -Message 'conflict Apply reports stop'
+    Assert-True -Condition ((Get-TreeSnapshot -Root (Join-Path $testRepo 'payload')) -join "`n" -eq ($repoBeforeConflict -join "`n")) -Message 'conflict leaves repository content unchanged'
+
+    $syncText = [IO.File]::ReadAllText($syncScript)
+    $helperMarker = 'if ([string]::IsNullOrWhiteSpace($CodexHome))'
+    $helperEnd = $syncText.IndexOf($helperMarker, [StringComparison]::Ordinal)
+    Assert-True -Condition ($helperEnd -gt 0) -Message 'atomic helper definitions are available for direct verification'
+    $helperStart = $syncText.IndexOf('function Get-NormalizedPath', [StringComparison]::Ordinal)
+    Assert-True -Condition ($helperStart -gt 0 -and $helperStart -lt $helperEnd) -Message 'helper extraction skips entry bootstrap'
+    $helperPrefix = $syncText.Substring($helperStart, $helperEnd - $helperStart)
+    Invoke-Expression $helperPrefix
+    $helperRoot = Join-Path $testRoot 'atomic-helper'
+    New-Item -ItemType Directory -Force -Path $helperRoot | Out-Null
+    $helperSource = Join-Path $helperRoot 'source.txt'
+    $helperDestination = Join-Path $helperRoot 'destination.txt'
+    Write-TestFile -Path $helperSource -Content 'atomic source'
+    $helperHash = (Get-FileHash -LiteralPath $helperSource -Algorithm SHA256).Hash.ToLowerInvariant()
+    $wrongHashSucceeded = $true
+    try { New-StagedCopy -Source $helperSource -Destination $helperDestination -ExpectedHash ('0' * 64) | Out-Null } catch { $wrongHashSucceeded = $false }
+    Assert-True -Condition (!$wrongHashSucceeded) -Message 'wrong ExpectedHash fails staging'
+    Assert-True -Condition (!(Test-Path -LiteralPath $helperDestination)) -Message 'wrong ExpectedHash leaves final target absent'
+    Assert-True -Condition (@(Get-ChildItem -LiteralPath $helperRoot -Force -Filter '.codex-collaboration-kit-staging-*').Count -eq 0) -Message 'wrong ExpectedHash cleans staging'
+    Write-TestFile -Path $helperDestination -Content 'pre-existing'
+    $stagedExisting = New-StagedCopy -Source $helperSource -Destination $helperDestination -ExpectedHash $helperHash
+    $publishExistingSucceeded = $true
+    try { Publish-StagedCopy -Staged $stagedExisting } catch { $publishExistingSucceeded = $false }
+    Assert-True -Condition (!$publishExistingSucceeded) -Message 'publish refuses pre-existing target'
+    Assert-True -Condition ([IO.File]::ReadAllText($helperDestination) -eq 'pre-existing') -Message 'pre-existing target is not overwritten'
+    if (Test-Path -LiteralPath $stagedExisting.Staging) { [IO.File]::Delete($stagedExisting.Staging) }
+
+    $payloadReparseRepo = Join-Path $testRoot 'payload-reparse-repo'
+    Copy-Item -LiteralPath $repoRoot -Destination $payloadReparseRepo -Recurse -Force
+    $payloadReparseTarget = Join-Path $testRoot 'payload-reparse-target'
+    New-Item -ItemType Directory -Force -Path (Join-Path $payloadReparseTarget 'LinkedSkill') | Out-Null
+    Write-TestFile -Path (Join-Path $payloadReparseTarget 'LinkedSkill\SKILL.md') -Content 'reparse source'
+    Remove-Item -LiteralPath (Join-Path $payloadReparseRepo 'payload\skills\decision-led-engineering') -Recurse -Force
+    New-TestJunction -Link (Join-Path $payloadReparseRepo 'payload\skills\decision-led-engineering') -Target (Join-Path $payloadReparseTarget 'LinkedSkill')
+    $payloadReparseHome = Join-Path $testRoot 'payload-reparse-home'
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $payloadReparseRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'architecture-collaboration', '-CodexHome', $payloadReparseHome))) -Message 'install rejects reparse payload source'
+    Assert-True -Condition ($capturedError -match 'reparse point') -Message 'install payload reparse rejection is explicit'
+
+    $installRootReparseRepo = Join-Path $testRoot 'install-root-reparse-repo'
+    Copy-Item -LiteralPath $repoRoot -Destination $installRootReparseRepo -Recurse -Force
+    $installRootReal = Join-Path $testRoot 'install-root-real'
+    New-Item -ItemType Directory -Force -Path $installRootReal | Out-Null
+    $installRootLink = Join-Path $testRoot 'install-root-link'
+    New-TestJunction -Link $installRootLink -Target $installRootReal
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $installRootReparseRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'architecture-collaboration', '-CodexHome', $installRootLink))) -Message 'install rejects reparse CodexHome root'
+    Assert-True -Condition ($capturedError -match 'reparse point') -Message 'install CodexHome reparse rejection is explicit'
+
+    $installParentRepo = Join-Path $testRoot 'install-parent-reparse-repo'
+    Copy-Item -LiteralPath $repoRoot -Destination $installParentRepo -Recurse -Force
+    $installParentHome = Join-Path $testRoot 'install-parent-home'
+    New-Item -ItemType Directory -Force -Path $installParentHome | Out-Null
+    $installParentReal = Join-Path $testRoot 'install-parent-real'
+    New-Item -ItemType Directory -Force -Path (Join-Path $installParentReal 'agents') | Out-Null
+    New-TestJunction -Link (Join-Path $installParentHome 'agents') -Target (Join-Path $installParentReal 'agents')
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $installParentRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'architecture-collaboration', '-CodexHome', $installParentHome))) -Message 'install rejects reparse target parent'
+    Assert-True -Condition ($capturedError -match 'reparse point') -Message "install target parent reparse rejection is explicit: $capturedError"
+
+    $syncRootRepo = Join-Path $testRoot 'sync-root-reparse-repo'
+    Copy-Item -LiteralPath $repoRoot -Destination $syncRootRepo -Recurse -Force
+    $syncRootReal = Join-Path $testRoot 'sync-root-real'
+    New-Item -ItemType Directory -Force -Path $syncRootReal | Out-Null
+    $syncRootLink = Join-Path $testRoot 'sync-root-link'
+    New-TestJunction -Link $syncRootLink -Target $syncRootReal
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $syncRootRepo 'sync.ps1') -Arguments @('-CodexHome', $syncRootLink))) -Message 'sync rejects reparse live root'
+    Assert-True -Condition ($capturedError -match 'reparse point') -Message 'sync live root reparse rejection is explicit'
+
+    $syncParentRepo = Join-Path $testRoot 'sync-parent-reparse-repo'
+    Copy-Item -LiteralPath $repoRoot -Destination $syncParentRepo -Recurse -Force
+    $syncParentLive = Join-Path $testRoot 'sync-parent-live'
+    $syncParentReal = Join-Path $testRoot 'sync-parent-real'
+    New-Item -ItemType Directory -Force -Path (Join-Path $syncParentReal 'skills\NewSkill') | Out-Null
+    Write-TestFile -Path (Join-Path $syncParentReal 'skills\NewSkill\SKILL.md') -Content 'reparse parent'
+    New-Item -ItemType Directory -Force -Path $syncParentLive | Out-Null
+    New-TestJunction -Link (Join-Path $syncParentLive 'skills') -Target (Join-Path $syncParentReal 'skills')
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $syncParentRepo 'sync.ps1') -Arguments @('-CodexHome', $syncParentLive))) -Message 'sync rejects reparse live parent'
+    Assert-True -Condition ($capturedError -match 'reparse point') -Message 'sync live parent reparse rejection is explicit'
+
+    $syncSourceRepo = Join-Path $testRoot 'sync-source-reparse-repo'
+    Copy-Item -LiteralPath $repoRoot -Destination $syncSourceRepo -Recurse -Force
+    $syncSourceLive = Join-Path $testRoot 'sync-source-live'
+    $syncSourceReal = Join-Path $testRoot 'sync-source-real'
+    New-Item -ItemType Directory -Force -Path (Join-Path $syncSourceReal 'LinkedSkill') | Out-Null
+    Write-TestFile -Path (Join-Path $syncSourceReal 'LinkedSkill\SKILL.md') -Content 'reparse source skill'
+    New-Item -ItemType Directory -Force -Path (Join-Path $syncSourceLive 'skills') | Out-Null
+    New-TestJunction -Link (Join-Path $syncSourceLive 'skills\LinkedSkill') -Target (Join-Path $syncSourceReal 'LinkedSkill')
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $syncSourceRepo 'sync.ps1') -Arguments @('-CodexHome', $syncSourceLive))) -Message 'sync rejects reparse live source skill'
+    Assert-True -Condition ($capturedError -match 'reparse point') -Message 'sync live source reparse rejection is explicit'
+
+    $syncPayloadRepo = Join-Path $testRoot 'sync-payload-reparse-repo'
+    Copy-Item -LiteralPath $repoRoot -Destination $syncPayloadRepo -Recurse -Force
+    $syncPayloadReal = Join-Path $testRoot 'sync-payload-real'
+    New-Item -ItemType Directory -Force -Path $syncPayloadReal | Out-Null
+    foreach ($payloadEntry in Get-ChildItem -LiteralPath (Join-Path $syncPayloadRepo 'payload') -Force) {
+        Copy-Item -LiteralPath $payloadEntry.FullName -Destination $syncPayloadReal -Recurse -Force
+    }
+    Remove-Item -LiteralPath (Join-Path $syncPayloadRepo 'payload') -Recurse -Force -ErrorAction Stop
+    New-TestJunction -Link (Join-Path $syncPayloadRepo 'payload') -Target $syncPayloadReal
+    $syncPayloadLive = Join-Path $testRoot 'sync-payload-live'
+    New-Item -ItemType Directory -Force -Path $syncPayloadLive | Out-Null
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $syncPayloadRepo 'sync.ps1') -Arguments @('-CodexHome', $syncPayloadLive))) -Message 'sync rejects reparse repository payload root'
+    Assert-True -Condition ($capturedError -match 'reparse point') -Message 'sync repository payload reparse rejection is explicit'
+
+    $syncAgentsRepo = Join-Path $testRoot 'sync-agents-reparse-repo'
+    Copy-Item -LiteralPath $repoRoot -Destination $syncAgentsRepo -Recurse -Force
+    $syncAgentsReal = Join-Path $testRoot 'sync-agents-real'
+    New-Item -ItemType Directory -Force -Path $syncAgentsReal | Out-Null
+    foreach ($agentEntry in Get-ChildItem -LiteralPath (Join-Path $syncAgentsRepo 'payload\agents') -Force) {
+        Copy-Item -LiteralPath $agentEntry.FullName -Destination $syncAgentsReal -Recurse -Force
+    }
+    Remove-Item -LiteralPath (Join-Path $syncAgentsRepo 'payload\agents') -Recurse -Force -ErrorAction Stop
+    New-TestJunction -Link (Join-Path $syncAgentsRepo 'payload\agents') -Target $syncAgentsReal
+    $syncAgentsLive = Join-Path $testRoot 'sync-agents-live'
+    New-Item -ItemType Directory -Force -Path (Join-Path $syncAgentsLive 'agents') | Out-Null
+    Write-TestFile -Path (Join-Path $syncAgentsLive 'agents\new_agent.toml') -Content 'new agent'
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $syncAgentsRepo 'sync.ps1') -Arguments @('-CodexHome', $syncAgentsLive))) -Message 'sync rejects reparse repository agents parent'
+    Assert-True -Condition ($capturedError -match 'reparse point') -Message 'sync repository agents reparse rejection is explicit'
+
+    Write-Output ("PASS: {0} assertions" -f $passed)
+} finally {
+    foreach ($junction in @($junctions.ToArray() | Sort-Object Length -Descending)) {
+        if (Test-Path -LiteralPath $junction) {
+            $junctionFull = [IO.Path]::GetFullPath($junction)
+            $testRootFull = [IO.Path]::GetFullPath($testRoot).TrimEnd('\') + '\'
+            if (!$junctionFull.StartsWith($testRootFull, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "Refusing cleanup outside test root: $junctionFull"
+            }
+            $junctionItem = Get-Item -LiteralPath $junctionFull -Force
+            if (![bool]($junctionItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "Refusing cleanup of non-reparse path: $junctionFull"
+            }
+            $junctionItem.Delete()
+        }
+    }
+    if ([IO.Directory]::Exists($testRoot)) {
+        [IO.Directory]::Delete($testRoot, $true)
+    }
+}
