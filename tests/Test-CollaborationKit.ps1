@@ -96,6 +96,31 @@ try {
     New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
     $testRepo = Join-Path $testRoot 'repo'
     Copy-Item -LiteralPath $repoRoot -Destination $testRepo -Recurse -Force
+
+    $d014Skill = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\skills\decision-led-engineering\SKILL.md'))
+    $d014Implementer = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_implementer.toml'))
+    $d014Evidence = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_evidence.toml'))
+    $d014Auditor = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_auditor.toml'))
+    Assert-Contains -Output @($d014Skill) -Text '每轮实施只能使用一个由主线程确认的有效架构基线'
+    Assert-Contains -Output @($d014Skill) -Text '不得自动判优，立即停机并交由用户选定唯一基线'
+    Assert-Contains -Output @($d014Skill) -Text '核心概念、模块职责、事实来源以及模型与代码的权威归属'
+    Assert-Contains -Output @($d014Skill) -Text '每轮只推进一个用户可判断的端到端结果；跨出允许范围或同时解决其他问题时停机返回主线程'
+    Assert-Contains -Output @($d014Skill) -Text '所有新增生产级机制（不限于字段）都必须同时有当前风险证据、当前生产者/写入者和当前消费者'
+    Assert-Contains -Output @($d014Skill) -Text '任何审计账本、哈希、多重校验或其他生产级机制缺一不得加入或应判为范围偏离'
+    Assert-Contains -Output @($d014Skill) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
+    Assert-Contains -Output @($d014Skill) -Text '冻结后的任何写入都会使旧审查失效'
+    Assert-Contains -Output @($d014Implementer) -Text '发现架构来源冲突不得自动判优'
+    Assert-Contains -Output @($d014Implementer) -Text '受影响边界的核心概念、模块职责、事实来源和模型/代码权威，任一项未闭合就不修改'
+    Assert-Contains -Output @($d014Implementer) -Text '所有新增生产级机制（不限于字段）必须同时有当前风险证据、当前生产者/写入者和当前消费者'
+    Assert-Contains -Output @($d014Implementer) -Text '全部写入完成后停止写入并冻结同一工作树，交由审查者检查；冻结后任何写入都使旧审查失效'
+    Assert-Contains -Output @($d014Evidence) -Text '不得自动选择基线、补全职责或替主线程做决定'
+    Assert-Contains -Output @($d014Evidence) -Text '只读收集当前代码、配置、日志和运行证据'
+    Assert-Contains -Output @($d014Evidence) -Text '不要提出完整方案，不要做产品或架构决定'
+    Assert-Contains -Output @($d014Auditor) -Text '只在实现者完成全部写入并冻结的同一工作树状态上审查'
+    Assert-Contains -Output @($d014Auditor) -Text '所有新增生产级机制（不限于字段）都必须同时有当前风险证据、当前生产者/写入者和当前消费者'
+    Assert-Contains -Output @($d014Auditor) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
+    Assert-Contains -Output @($d014Auditor) -Text '决策缺口、实现缺陷或验证缺口'
+
     $installHome = Join-Path $testRoot 'install-home'
     New-Item -ItemType Directory -Force -Path $installHome | Out-Null
     Write-TestFile -Path (Join-Path $installHome 'AGENTS.md') -Content 'old-agents'
@@ -116,6 +141,36 @@ try {
     Assert-True -Condition ([IO.File]::ReadAllText($backup.FullName) -eq 'old-agents') -Message 'backup preserves overwritten content'
     Assert-True -Condition ([IO.File]::ReadAllText((Join-Path $installHome 'keep.txt')) -eq 'keep-extra') -Message 'install preserves extra target files'
     Assert-True -Condition (Test-Path -LiteralPath (Join-Path $installHome 'agents\codesign_auditor.toml')) -Message 'install adds agent payload'
+    $installedD014 = @{
+        skill = [IO.File]::ReadAllText((Join-Path $installHome 'skills\decision-led-engineering\SKILL.md'))
+        implementer = [IO.File]::ReadAllText((Join-Path $installHome 'agents\codesign_implementer.toml'))
+        evidence = [IO.File]::ReadAllText((Join-Path $installHome 'agents\codesign_evidence.toml'))
+        auditor = [IO.File]::ReadAllText((Join-Path $installHome 'agents\codesign_auditor.toml'))
+    }
+    Assert-Contains -Output @($installedD014.skill) -Text '每轮实施只能使用一个由主线程确认的有效架构基线'
+    Assert-Contains -Output @($installedD014.skill) -Text '不得自动判优，立即停机并交由用户选定唯一基线'
+    Assert-Contains -Output @($installedD014.skill) -Text '核心概念、模块职责、事实来源以及模型与代码的权威归属'
+    Assert-Contains -Output @($installedD014.skill) -Text '每轮只推进一个用户可判断的端到端结果；跨出允许范围或同时解决其他问题时停机返回主线程'
+    Assert-Contains -Output @($installedD014.skill) -Text '所有新增生产级机制（不限于字段）都必须同时有当前风险证据、当前生产者/写入者和当前消费者'
+    Assert-Contains -Output @($installedD014.skill) -Text '任何审计账本、哈希、多重校验或其他生产级机制缺一不得加入或应判为范围偏离'
+    Assert-Contains -Output @($installedD014.skill) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
+    Assert-Contains -Output @($installedD014.skill) -Text '冻结后的任何写入都会使旧审查失效'
+    Assert-Contains -Output @($installedD014.implementer) -Text '发现架构来源冲突不得自动判优'
+    Assert-Contains -Output @($installedD014.implementer) -Text '受影响边界的核心概念、模块职责、事实来源和模型/代码权威，任一项未闭合就不修改'
+    Assert-Contains -Output @($installedD014.implementer) -Text '所有新增生产级机制（不限于字段）必须同时有当前风险证据、当前生产者/写入者和当前消费者'
+    Assert-Contains -Output @($installedD014.implementer) -Text '全部写入完成后停止写入并冻结同一工作树，交由审查者检查；冻结后任何写入都使旧审查失效'
+    Assert-Contains -Output @($installedD014.implementer) -Text '每轮只实现一个用户可判断的端到端结果；发现范围扩散时立即停止'
+    Assert-Contains -Output @($installedD014.evidence) -Text '不得自动选择基线、补全职责或替主线程做决定'
+    Assert-Contains -Output @($installedD014.evidence) -Text '只读收集当前代码、配置、日志和运行证据'
+    Assert-Contains -Output @($installedD014.evidence) -Text '不要提出完整方案，不要做产品或架构决定'
+    Assert-Contains -Output @($installedD014.auditor) -Text '只在实现者完成全部写入并冻结的同一工作树状态上审查'
+    Assert-Contains -Output @($installedD014.auditor) -Text '所有新增生产级机制（不限于字段）都必须同时有当前风险证据、当前生产者/写入者和当前消费者'
+    Assert-Contains -Output @($installedD014.auditor) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
+    Assert-Contains -Output @($installedD014.auditor) -Text '决策缺口、实现缺陷或验证缺口'
+    Assert-True -Condition ($installedD014.skill -eq $d014Skill) -Message 'installed skill payload matches source payload'
+    Assert-True -Condition ($installedD014.implementer -eq $d014Implementer) -Message 'installed implementer payload matches source payload'
+    Assert-True -Condition ($installedD014.evidence -eq $d014Evidence) -Message 'installed evidence payload matches source payload'
+    Assert-True -Condition ($installedD014.auditor -eq $d014Auditor) -Message 'installed auditor payload matches source payload'
 
     $live = Join-Path $testRoot 'live'
     New-Item -ItemType Directory -Force -Path (Join-Path $live 'agents'),(Join-Path $live 'skills\decision-led-engineering'),(Join-Path $live 'skills\NewSkill') | Out-Null
@@ -345,6 +400,16 @@ try {
         }
     }
     if ([IO.Directory]::Exists($testRoot)) {
+        $readOnly = [IO.FileAttributes]::ReadOnly
+        foreach ($entry in @(Get-ChildItem -LiteralPath $testRoot -Force -Recurse -ErrorAction Stop)) {
+            if (($entry.Attributes -band $readOnly) -ne 0) {
+                $entry.Attributes = $entry.Attributes -bxor $readOnly
+            }
+        }
+        $testRootItem = Get-Item -LiteralPath $testRoot -Force -ErrorAction Stop
+        if (($testRootItem.Attributes -band $readOnly) -ne 0) {
+            $testRootItem.Attributes = $testRootItem.Attributes -bxor $readOnly
+        }
         [IO.Directory]::Delete($testRoot, $true)
     }
 }

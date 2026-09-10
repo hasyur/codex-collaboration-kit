@@ -306,5 +306,17 @@ try {
             $item.Delete()
         }
     }
-    if ([IO.Directory]::Exists($testRoot)) { [IO.Directory]::Delete($testRoot, $true) }
+    if ([IO.Directory]::Exists($testRoot)) {
+        $readOnly = [IO.FileAttributes]::ReadOnly
+        foreach ($entry in @(Get-ChildItem -LiteralPath $testRoot -Force -Recurse -ErrorAction Stop)) {
+            if (($entry.Attributes -band $readOnly) -ne 0) {
+                $entry.Attributes = $entry.Attributes -bxor $readOnly
+            }
+        }
+        $testRootItem = Get-Item -LiteralPath $testRoot -Force -ErrorAction Stop
+        if (($testRootItem.Attributes -band $readOnly) -ne 0) {
+            $testRootItem.Attributes = $testRootItem.Attributes -bxor $readOnly
+        }
+        [IO.Directory]::Delete($testRoot, $true)
+    }
 }
