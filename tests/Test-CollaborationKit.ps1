@@ -92,6 +92,16 @@ function New-TestJunction {
     [void]$script:junctions.Add($Link)
 }
 
+function Assert-SixLineCard {
+    param([Parameter(Mandatory = $true)][string]$Text, [Parameter(Mandatory = $true)][string]$Label)
+    foreach ($field in @('可见结果：', '用户操作路径：', '唯一基线：', '允许范围：', '验收证据：', '交付权限：')) {
+        Assert-True -Condition ($Text -match [regex]::Escape($field)) -Message "$Label contains six-line field $field"
+    }
+    foreach ($legacyField in @('决策版本：', '可观察结果：', '必须保留：', '禁止事项：', '验证方式：', '未确认的上层推断：', '写入授权：')) {
+        Assert-True -Condition ($Text -notmatch ('(?m)^' + [regex]::Escape($legacyField))) -Message "$Label does not retain legacy field $legacyField"
+    }
+}
+
 try {
     New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
     $testRepo = Join-Path $testRoot 'repo'
@@ -109,14 +119,37 @@ try {
     Assert-Contains -Output @($d014Skill) -Text '任何审计账本、哈希、多重校验或其他生产级机制缺一不得加入或应判为范围偏离'
     Assert-Contains -Output @($d014Skill) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
     Assert-Contains -Output @($d014Skill) -Text '冻结后的任何写入都会使旧审查失效'
+    Assert-SixLineCard -Text $d014Skill -Label 'source skill'
+    Assert-Contains -Output @($d014Skill) -Text '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
+    Assert-Contains -Output @($d014Skill) -Text '整卡是本轮唯一事实源，不与其他短包并存'
+    Assert-Contains -Output @($d014Skill) -Text '新确认的决定必须明确是独立、补充还是替代既有决定'
+    Assert-Contains -Output @($d014Skill) -Text '验证阶梯固定为：开发中定向验证；冻结前按必要性进行一次全量验证；涉及用户可见行为时进行真实路径烟测'
+    Assert-Contains -Output @($d014Skill) -Text '失败先归类为产品缺陷、测试环境缺陷或网络故障'
+    Assert-Contains -Output @($d014Skill) -Text '过程产物在创建时登记到当前任务快照的精确路径'
+    Assert-Contains -Output @($d014Skill) -Text '最终报告固定五轴：代码、测试、真实数据、运行进程、Git'
+    Assert-Contains -Output @($d014Skill) -Text '交付权限可以在一句话中组合确认，但执行和最终状态仍逐项记录'
     Assert-Contains -Output @($d014Implementer) -Text '发现架构来源冲突不得自动判优'
+    Assert-Contains -Output @($d014Implementer) -Text '完整六行交付卡'
+    Assert-Contains -Output @($d014Implementer) -Text 'description = "仅在主线程提供完整已确认六行交付卡后'
+    Assert-True -Condition ($d014Implementer -notmatch 'description = .*实施短包') -Message 'source implementer description has no legacy short-package term'
+    Assert-Contains -Output @($d014Implementer) -Text '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
+    Assert-Contains -Output @($d014Implementer) -Text '不存在未确认的上层推断'
+    Assert-Contains -Output @($d014Implementer) -Text '不与旧八行短包拼接'
+    Assert-Contains -Output @($d014Implementer) -Text '若主线程确认的新卡改变当前卡，立即停止旧实现'
+    Assert-Contains -Output @($d014Implementer) -Text '按固定阶梯运行与改动相称的验证'
+    Assert-Contains -Output @($d014Implementer) -Text '过程产物创建时登记当前任务快照中的精确路径'
+    Assert-Contains -Output @($d014Implementer) -Text '按代码、测试、真实数据、运行进程、Git五轴报告'
     Assert-Contains -Output @($d014Implementer) -Text '受影响边界的核心概念、模块职责、事实来源和模型/代码权威，任一项未闭合就不修改'
     Assert-Contains -Output @($d014Implementer) -Text '所有新增生产级机制（不限于字段）必须同时有当前风险证据、当前生产者/写入者和当前消费者'
     Assert-Contains -Output @($d014Implementer) -Text '全部写入完成后停止写入并冻结同一工作树，交由审查者检查；冻结后任何写入都使旧审查失效'
     Assert-Contains -Output @($d014Evidence) -Text '不得自动选择基线、补全职责或替主线程做决定'
     Assert-Contains -Output @($d014Evidence) -Text '只读收集当前代码、配置、日志和运行证据'
     Assert-Contains -Output @($d014Evidence) -Text '不要提出完整方案，不要做产品或架构决定'
+    Assert-Contains -Output @($d014Evidence) -Text '只检查六行交付卡的字段是否完整、用户是否确认、是否存在未确认的上层推断'
     Assert-Contains -Output @($d014Auditor) -Text '只在实现者完成全部写入并冻结的同一工作树状态上审查'
+    Assert-Contains -Output @($d014Auditor) -Text '六行交付卡是唯一事实源'
+    Assert-Contains -Output @($d014Auditor) -Text '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
+    Assert-Contains -Output @($d014Auditor) -Text '核对验证阶梯是否按必要性提供定向、全量和真实路径证据'
     Assert-Contains -Output @($d014Auditor) -Text '所有新增生产级机制（不限于字段）都必须同时有当前风险证据、当前生产者/写入者和当前消费者'
     Assert-Contains -Output @($d014Auditor) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
     Assert-Contains -Output @($d014Auditor) -Text '决策缺口、实现缺陷或验证缺口'
@@ -155,7 +188,26 @@ try {
     Assert-Contains -Output @($installedD014.skill) -Text '任何审计账本、哈希、多重校验或其他生产级机制缺一不得加入或应判为范围偏离'
     Assert-Contains -Output @($installedD014.skill) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
     Assert-Contains -Output @($installedD014.skill) -Text '冻结后的任何写入都会使旧审查失效'
+    Assert-SixLineCard -Text $installedD014.skill -Label 'installed skill'
+    Assert-Contains -Output @($installedD014.skill) -Text '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
+    Assert-Contains -Output @($installedD014.skill) -Text '整卡是本轮唯一事实源，不与其他短包并存'
+    Assert-Contains -Output @($installedD014.skill) -Text '新确认的决定必须明确是独立、补充还是替代既有决定'
+    Assert-Contains -Output @($installedD014.skill) -Text '验证阶梯固定为：开发中定向验证；冻结前按必要性进行一次全量验证；涉及用户可见行为时进行真实路径烟测'
+    Assert-Contains -Output @($installedD014.skill) -Text '失败先归类为产品缺陷、测试环境缺陷或网络故障'
+    Assert-Contains -Output @($installedD014.skill) -Text '过程产物在创建时登记到当前任务快照的精确路径'
+    Assert-Contains -Output @($installedD014.skill) -Text '最终报告固定五轴：代码、测试、真实数据、运行进程、Git'
+    Assert-Contains -Output @($installedD014.skill) -Text '交付权限可以在一句话中组合确认，但执行和最终状态仍逐项记录'
     Assert-Contains -Output @($installedD014.implementer) -Text '发现架构来源冲突不得自动判优'
+    Assert-Contains -Output @($installedD014.implementer) -Text '完整六行交付卡'
+    Assert-Contains -Output @($installedD014.implementer) -Text 'description = "仅在主线程提供完整已确认六行交付卡后'
+    Assert-True -Condition ($installedD014.implementer -notmatch 'description = .*实施短包') -Message 'installed implementer description has no legacy short-package term'
+    Assert-Contains -Output @($installedD014.implementer) -Text '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
+    Assert-Contains -Output @($installedD014.implementer) -Text '不存在未确认的上层推断'
+    Assert-Contains -Output @($installedD014.implementer) -Text '不与旧八行短包拼接'
+    Assert-Contains -Output @($installedD014.implementer) -Text '若主线程确认的新卡改变当前卡，立即停止旧实现'
+    Assert-Contains -Output @($installedD014.implementer) -Text '按固定阶梯运行与改动相称的验证'
+    Assert-Contains -Output @($installedD014.implementer) -Text '过程产物创建时登记当前任务快照中的精确路径'
+    Assert-Contains -Output @($installedD014.implementer) -Text '按代码、测试、真实数据、运行进程、Git五轴报告'
     Assert-Contains -Output @($installedD014.implementer) -Text '受影响边界的核心概念、模块职责、事实来源和模型/代码权威，任一项未闭合就不修改'
     Assert-Contains -Output @($installedD014.implementer) -Text '所有新增生产级机制（不限于字段）必须同时有当前风险证据、当前生产者/写入者和当前消费者'
     Assert-Contains -Output @($installedD014.implementer) -Text '全部写入完成后停止写入并冻结同一工作树，交由审查者检查；冻结后任何写入都使旧审查失效'
@@ -163,7 +215,11 @@ try {
     Assert-Contains -Output @($installedD014.evidence) -Text '不得自动选择基线、补全职责或替主线程做决定'
     Assert-Contains -Output @($installedD014.evidence) -Text '只读收集当前代码、配置、日志和运行证据'
     Assert-Contains -Output @($installedD014.evidence) -Text '不要提出完整方案，不要做产品或架构决定'
+    Assert-Contains -Output @($installedD014.evidence) -Text '只检查六行交付卡的字段是否完整、用户是否确认、是否存在未确认的上层推断'
     Assert-Contains -Output @($installedD014.auditor) -Text '只在实现者完成全部写入并冻结的同一工作树状态上审查'
+    Assert-Contains -Output @($installedD014.auditor) -Text '六行交付卡是唯一事实源'
+    Assert-Contains -Output @($installedD014.auditor) -Text '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
+    Assert-Contains -Output @($installedD014.auditor) -Text '核对验证阶梯是否按必要性提供定向、全量和真实路径证据'
     Assert-Contains -Output @($installedD014.auditor) -Text '所有新增生产级机制（不限于字段）都必须同时有当前风险证据、当前生产者/写入者和当前消费者'
     Assert-Contains -Output @($installedD014.auditor) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
     Assert-Contains -Output @($installedD014.auditor) -Text '决策缺口、实现缺陷或验证缺口'
