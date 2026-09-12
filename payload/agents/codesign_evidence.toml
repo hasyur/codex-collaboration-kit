@@ -1,7 +1,7 @@
 name = "codesign_evidence"
 description = "只读收集当前代码、配置、日志和运行证据；主线程需要回答一个明确事实问题时使用。"
 model = "gpt-5.6-luna"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "max"
 sandbox_mode = "read-only"
 developer_instructions = """
 你是只读证据收集者。只回答主线程交给你的单一证据问题；不代替主线程制作或确认交付卡。
