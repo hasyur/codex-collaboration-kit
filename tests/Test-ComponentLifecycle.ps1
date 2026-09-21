@@ -74,6 +74,7 @@ function Assert-SixLineCard {
     foreach ($field in @('可见结果：', '用户操作路径：', '唯一基线：', '允许范围：', '验收证据：', '交付权限：')) {
         Assert-True -Condition ($Text -match [regex]::Escape($field)) -Message "$Label contains six-line field $field"
     }
+    Assert-Contains $Text '允许范围：（工作模式：探索 / 交付；含必须保留、明确不做）'
     foreach ($legacyField in @('决策版本：', '可观察结果：', '必须保留：', '禁止事项：', '验证方式：', '未确认的上层推断：', '写入授权：')) {
         Assert-True -Condition ($Text -notmatch ('(?m)^' + [regex]::Escape($legacyField))) -Message "$Label does not retain legacy field $legacyField"
     }
@@ -100,11 +101,15 @@ try {
     $architectureAuditor = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_auditor.toml'))
     Assert-SixLineCard -Text $architectureSkill -Label 'lifecycle source skill'
     Assert-Contains $architectureSkill '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains $architectureSkill '验证阶梯固定为：开发中定向验证；冻结前按必要性进行一次全量验证；涉及用户可见行为时进行真实路径烟测'
+    Assert-Contains $architectureSkill '验证阶梯固定为：纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试 → 独立审查'
+    Assert-Contains $architectureSkill '工作模式与阶段及执行权限正交'
+    Assert-Contains $architectureSkill '探索不是正式版本交付'
     Assert-Contains $architectureImplementer '完整已确认六行交付卡'
     Assert-Contains $architectureImplementer '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
     Assert-Contains $architectureEvidence '只检查六行交付卡的字段是否完整'
     Assert-Contains $architectureAuditor '六行交付卡是唯一事实源'
+    Assert-Contains $architectureAuditor '探索卡不进入审查'
+    Assert-Contains $architectureAuditor '不要强迫不适用、未授权或被风险门控跳过的步骤'
     $expectedHatchFiles = @('LICENSE.txt','SKILL.md','agents/openai.yaml','references/animation-rows.md','references/codex-pet-contract.md','references/qa-rubric.md','scripts/compose_atlas.py','scripts/derive_running_left_from_running_right.py','scripts/extract_strip_frames.py','scripts/inspect_frames.py','scripts/make_contact_sheet.py','scripts/prepare_pet_run.py','scripts/render_animation_previews.py','scripts/validate_atlas.py')
     $payloadHatch = Join-Path $testRepo 'payload\skills\hatch-pet'
     $payloadFiles = @(Get-ChildItem -LiteralPath $payloadHatch -Force -Recurse -File)
@@ -162,11 +167,17 @@ try {
     Assert-SixLineCard -Text $installedArchitectureSkill -Label 'lifecycle installed skill'
     Assert-Contains $installedArchitectureSkill '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
     Assert-Contains $installedArchitectureSkill '最终报告固定五轴：代码、测试、真实数据、运行进程、Git'
+    Assert-Contains $installedArchitectureSkill '工作模式与阶段及执行权限正交'
+    Assert-Contains $installedArchitectureSkill '探索不是正式版本交付'
     Assert-Contains $installedArchitectureImplementer '完整已确认六行交付卡'
     Assert-Contains $installedArchitectureImplementer '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains $installedArchitectureImplementer '按固定阶梯运行与改动相称的验证'
+    Assert-Contains $installedArchitectureImplementer '前级失败立即停止并分类'
+    Assert-Contains $installedArchitectureImplementer '探索：只做获批、可撤销的单次可运行实验切片'
+    Assert-Contains $installedArchitectureImplementer '不要求全量测试、独立审查或提交'
     Assert-Contains $installedArchitectureEvidence '不代替主线程制作或确认交付卡'
-    Assert-Contains $installedArchitectureAuditor '核对验证阶梯是否按必要性提供定向、全量和真实路径证据'
+    Assert-Contains $installedArchitectureAuditor '核对交付验证是否按必要性遵循“纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试”'
+    Assert-Contains $installedArchitectureAuditor '探索卡不进入审查'
+    Assert-Contains $installedArchitectureAuditor '不要强迫不适用、未授权或被风险门控跳过的步骤'
     Assert-True -Condition (!(Test-Path (Join-Path $testHome 'skills\hatch-pet'))) -Message 'architecture excludes hatch'
 
     $hatchHome = Join-Path $testRoot 'hatch-home'; New-Item -ItemType Directory -Force -Path $hatchHome | Out-Null
