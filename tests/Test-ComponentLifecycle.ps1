@@ -15,6 +15,18 @@ function Assert-Contains {
     param([Parameter(Mandatory = $true)][object[]]$Output, [Parameter(Mandatory = $true)][string]$Text)
     Assert-True -Condition (($Output -join "`n") -match [regex]::Escape($Text)) -Message "output contains '$Text'"
 }
+
+function Assert-RoleModel {
+    param(
+        [Parameter(Mandatory = $true)][string]$Text,
+        [Parameter(Mandatory = $true)][string]$Label,
+        [Parameter(Mandatory = $true)][string]$Model,
+        [Parameter(Mandatory = $true)][string]$Effort
+    )
+    Assert-True -Condition ($Text -match ('(?m)^model = "' + [regex]::Escape($Model) + '"\r?$')) -Message ("{0} model is {1}" -f $Label, $Model)
+    Assert-True -Condition ($Text -match ('(?m)^model_reasoning_effort = "' + [regex]::Escape($Effort) + '"\r?$')) -Message ("{0} reasoning effort is {1}" -f $Label, $Effort)
+}
+
 function Write-TestFile {
     param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Content)
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
@@ -99,6 +111,9 @@ try {
     $architectureImplementer = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_implementer.toml'))
     $architectureEvidence = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_evidence.toml'))
     $architectureAuditor = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_auditor.toml'))
+    Assert-RoleModel -Text $architectureImplementer -Label 'lifecycle source implementer' -Model 'gpt-6-luna' -Effort 'max'
+    Assert-RoleModel -Text $architectureEvidence -Label 'lifecycle source evidence' -Model 'gpt-6-luna' -Effort 'max'
+    Assert-RoleModel -Text $architectureAuditor -Label 'lifecycle source auditor' -Model 'gpt-6.1-sol' -Effort 'high'
     Assert-SixLineCard -Text $architectureSkill -Label 'lifecycle source skill'
     Assert-Contains $architectureSkill '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
     Assert-Contains $architectureSkill '验证阶梯固定为：纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试 → 独立审查'
@@ -164,6 +179,9 @@ try {
     $installedArchitectureImplementer = [IO.File]::ReadAllText((Join-Path $testHome 'agents\codesign_implementer.toml'))
     $installedArchitectureEvidence = [IO.File]::ReadAllText((Join-Path $testHome 'agents\codesign_evidence.toml'))
     $installedArchitectureAuditor = [IO.File]::ReadAllText((Join-Path $testHome 'agents\codesign_auditor.toml'))
+    Assert-RoleModel -Text $installedArchitectureImplementer -Label 'lifecycle installed implementer' -Model 'gpt-6-luna' -Effort 'max'
+    Assert-RoleModel -Text $installedArchitectureEvidence -Label 'lifecycle installed evidence' -Model 'gpt-6-luna' -Effort 'max'
+    Assert-RoleModel -Text $installedArchitectureAuditor -Label 'lifecycle installed auditor' -Model 'gpt-6.1-sol' -Effort 'high'
     Assert-SixLineCard -Text $installedArchitectureSkill -Label 'lifecycle installed skill'
     Assert-Contains $installedArchitectureSkill '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
     Assert-Contains $installedArchitectureSkill '最终报告固定五轴：代码、测试、真实数据、运行进程、Git'

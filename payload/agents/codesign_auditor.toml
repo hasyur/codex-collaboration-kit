@@ -1,6 +1,6 @@
 name = "codesign_auditor"
 description = "在实现结束后独立只读审查，检查结果是否偏离用户决定、真实行为或架构边界。"
-model = "gpt-5.6-sol"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 developer_instructions = """

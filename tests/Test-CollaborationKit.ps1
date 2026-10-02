@@ -19,6 +19,17 @@ function Assert-Contains {
     Assert-True -Condition (($Output -join "`n") -match [regex]::Escape($Text)) -Message "output contains '$Text'"
 }
 
+function Assert-RoleModel {
+    param(
+        [Parameter(Mandatory = $true)][string]$Text,
+        [Parameter(Mandatory = $true)][string]$Label,
+        [Parameter(Mandatory = $true)][string]$Model,
+        [Parameter(Mandatory = $true)][string]$Effort
+    )
+    Assert-True -Condition ($Text -match ('(?m)^model = "' + [regex]::Escape($Model) + '"\r?$')) -Message ("{0} model is {1}" -f $Label, $Model)
+    Assert-True -Condition ($Text -match ('(?m)^model_reasoning_effort = "' + [regex]::Escape($Effort) + '"\r?$')) -Message ("{0} reasoning effort is {1}" -f $Label, $Effort)
+}
+
 function Get-TreeSnapshot {
     param([Parameter(Mandatory = $true)][string]$Root)
     if (!(Test-Path -LiteralPath $Root -PathType Container)) {
@@ -112,6 +123,9 @@ try {
     $d014Implementer = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_implementer.toml'))
     $d014Evidence = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_evidence.toml'))
     $d014Auditor = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_auditor.toml'))
+    Assert-RoleModel -Text $d014Implementer -Label 'source implementer' -Model 'gpt-6-luna' -Effort 'max'
+    Assert-RoleModel -Text $d014Evidence -Label 'source evidence' -Model 'gpt-6-luna' -Effort 'max'
+    Assert-RoleModel -Text $d014Auditor -Label 'source auditor' -Model 'gpt-6.1-sol' -Effort 'high'
     Assert-Contains -Output @($d014Skill) -Text '每轮实施只能使用一个由主线程确认的有效架构基线'
     Assert-Contains -Output @($d014Skill) -Text '不得自动判优，立即停机并交由用户选定唯一基线'
     Assert-Contains -Output @($d014Skill) -Text '核心概念、模块职责、事实来源以及模型与代码的权威归属'
@@ -205,6 +219,9 @@ try {
         evidence = [IO.File]::ReadAllText((Join-Path $installHome 'agents\codesign_evidence.toml'))
         auditor = [IO.File]::ReadAllText((Join-Path $installHome 'agents\codesign_auditor.toml'))
     }
+    Assert-RoleModel -Text $installedD014.implementer -Label 'installed implementer' -Model 'gpt-6-luna' -Effort 'max'
+    Assert-RoleModel -Text $installedD014.evidence -Label 'installed evidence' -Model 'gpt-6-luna' -Effort 'max'
+    Assert-RoleModel -Text $installedD014.auditor -Label 'installed auditor' -Model 'gpt-6.1-sol' -Effort 'high'
     Assert-Contains -Output @($installedD014.skill) -Text '每轮实施只能使用一个由主线程确认的有效架构基线'
     Assert-Contains -Output @($installedD014.skill) -Text '不得自动判优，立即停机并交由用户选定唯一基线'
     Assert-Contains -Output @($installedD014.skill) -Text '核心概念、模块职责、事实来源以及模型与代码的权威归属'
