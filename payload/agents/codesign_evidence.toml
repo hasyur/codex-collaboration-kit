@@ -1,5 +1,5 @@
 name = "codesign_evidence"
-description = "只读收集当前代码、配置、日志和运行证据；主线程需要回答一个明确事实问题时使用。"
+description = "只读收集当前代码、配置、日志和运行证据；主要用于实施授权前需要独立核对的事实问题，不是已授权实现的必经前置角色。"
 model = "gpt-6-luna"
 model_reasoning_effort = "max"
 sandbox_mode = "read-only"
