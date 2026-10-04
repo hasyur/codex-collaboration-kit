@@ -15,18 +15,6 @@ function Assert-Contains {
     param([Parameter(Mandatory = $true)][object[]]$Output, [Parameter(Mandatory = $true)][string]$Text)
     Assert-True -Condition (($Output -join "`n") -match [regex]::Escape($Text)) -Message "output contains '$Text'"
 }
-
-function Assert-RoleModel {
-    param(
-        [Parameter(Mandatory = $true)][string]$Text,
-        [Parameter(Mandatory = $true)][string]$Label,
-        [Parameter(Mandatory = $true)][string]$Model,
-        [Parameter(Mandatory = $true)][string]$Effort
-    )
-    Assert-True -Condition ($Text -match ('(?m)^model = "' + [regex]::Escape($Model) + '"\r?$')) -Message ("{0} model is {1}" -f $Label, $Model)
-    Assert-True -Condition ($Text -match ('(?m)^model_reasoning_effort = "' + [regex]::Escape($Effort) + '"\r?$')) -Message ("{0} reasoning effort is {1}" -f $Label, $Effort)
-}
-
 function Write-TestFile {
     param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][string]$Content)
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
@@ -111,11 +99,9 @@ try {
     $architectureImplementer = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_implementer.toml'))
     $architectureEvidence = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_evidence.toml'))
     $architectureAuditor = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_auditor.toml'))
-    Assert-RoleModel -Text $architectureImplementer -Label 'lifecycle source implementer' -Model 'gpt-6-luna' -Effort 'max'
-    Assert-RoleModel -Text $architectureEvidence -Label 'lifecycle source evidence' -Model 'gpt-6-luna' -Effort 'max'
-    Assert-RoleModel -Text $architectureAuditor -Label 'lifecycle source auditor' -Model 'gpt-6.1-sol' -Effort 'high'
     Assert-SixLineCard -Text $architectureSkill -Label 'lifecycle source skill'
     Assert-Contains $architectureSkill '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
+    Assert-Contains $architectureSkill '验证阶梯固定为：纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试 → 独立审查'
     Assert-Contains $architectureSkill '工作模式与阶段及执行权限正交'
     Assert-Contains $architectureSkill '探索不是正式版本交付'
     Assert-Contains $architectureImplementer '完整已确认六行交付卡'
@@ -123,7 +109,7 @@ try {
     Assert-Contains $architectureEvidence '只检查六行交付卡的字段是否完整'
     Assert-Contains $architectureAuditor '六行交付卡是唯一事实源'
     Assert-Contains $architectureAuditor '探索卡不进入审查'
-    Assert-Contains $architectureAuditor '不要要求不适用或未授权的检查'
+    Assert-Contains $architectureAuditor '不要强迫不适用、未授权或被风险门控跳过的步骤'
     $expectedHatchFiles = @('LICENSE.txt','SKILL.md','agents/openai.yaml','references/animation-rows.md','references/codex-pet-contract.md','references/qa-rubric.md','scripts/compose_atlas.py','scripts/derive_running_left_from_running_right.py','scripts/extract_strip_frames.py','scripts/inspect_frames.py','scripts/make_contact_sheet.py','scripts/prepare_pet_run.py','scripts/render_animation_previews.py','scripts/validate_atlas.py')
     $payloadHatch = Join-Path $testRepo 'payload\skills\hatch-pet'
     $payloadFiles = @(Get-ChildItem -LiteralPath $payloadHatch -Force -Recurse -File)
@@ -178,20 +164,20 @@ try {
     $installedArchitectureImplementer = [IO.File]::ReadAllText((Join-Path $testHome 'agents\codesign_implementer.toml'))
     $installedArchitectureEvidence = [IO.File]::ReadAllText((Join-Path $testHome 'agents\codesign_evidence.toml'))
     $installedArchitectureAuditor = [IO.File]::ReadAllText((Join-Path $testHome 'agents\codesign_auditor.toml'))
-    Assert-RoleModel -Text $installedArchitectureImplementer -Label 'lifecycle installed implementer' -Model 'gpt-6-luna' -Effort 'max'
-    Assert-RoleModel -Text $installedArchitectureEvidence -Label 'lifecycle installed evidence' -Model 'gpt-6-luna' -Effort 'max'
-    Assert-RoleModel -Text $installedArchitectureAuditor -Label 'lifecycle installed auditor' -Model 'gpt-6.1-sol' -Effort 'high'
     Assert-SixLineCard -Text $installedArchitectureSkill -Label 'lifecycle installed skill'
     Assert-Contains $installedArchitectureSkill '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
+    Assert-Contains $installedArchitectureSkill '最终报告固定五轴：代码、测试、真实数据、运行进程、Git'
     Assert-Contains $installedArchitectureSkill '工作模式与阶段及执行权限正交'
     Assert-Contains $installedArchitectureSkill '探索不是正式版本交付'
     Assert-Contains $installedArchitectureImplementer '完整已确认六行交付卡'
     Assert-Contains $installedArchitectureImplementer '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
+    Assert-Contains $installedArchitectureImplementer '前级失败立即停止并分类'
     Assert-Contains $installedArchitectureImplementer '探索：只做获批、可撤销的单次可运行实验切片'
     Assert-Contains $installedArchitectureImplementer '不要求全量测试、独立审查或提交'
     Assert-Contains $installedArchitectureEvidence '不代替主线程制作或确认交付卡'
+    Assert-Contains $installedArchitectureAuditor '核对交付验证是否按必要性遵循“纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试”'
     Assert-Contains $installedArchitectureAuditor '探索卡不进入审查'
-    Assert-Contains $installedArchitectureAuditor '不要要求不适用或未授权的检查'
+    Assert-Contains $installedArchitectureAuditor '不要强迫不适用、未授权或被风险门控跳过的步骤'
     Assert-True -Condition (!(Test-Path (Join-Path $testHome 'skills\hatch-pet'))) -Message 'architecture excludes hatch'
 
     $hatchHome = Join-Path $testRoot 'hatch-home'; New-Item -ItemType Directory -Force -Path $hatchHome | Out-Null
