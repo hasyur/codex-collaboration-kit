@@ -20,6 +20,30 @@
       "dependencies": [
         "system:imagegen"
       ]
+    },
+    {
+      "name": "decision-led-engineering-v2",
+      "owned": [
+        "skills/decision-led-engineering-v2",
+        "agents/led_v2_auditor.toml",
+        "agents/led_v2_evidence.toml",
+        "agents/led_v2_implementer.toml"
+      ],
+      "dependencies": []
+    },
+    {
+      "name": "visual-design-workflow",
+      "owned": [
+        "skills/visual-design-workflow"
+      ],
+      "dependencies": []
+    },
+    {
+      "name": "technical-advisor",
+      "owned": [
+        "skills/technical-advisor"
+      ],
+      "dependencies": []
     }
   ]
 }

@@ -1,0 +1,3 @@
+interface:
+  display_name: "LED v2"
+  short_description: "主线程讨论方案、评估效果并编排任务，子智能体负责编码、自测与排障"

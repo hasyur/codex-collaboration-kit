@@ -79,7 +79,7 @@ try {
     $manifestPath = Join-Path $testRepo 'components.json'
     $manifestJson = Get-Content -LiteralPath $manifestPath -Raw
     $manifest = $manifestJson | ConvertFrom-Json
-    Assert-True -Condition (@($manifest.components).Count -eq 2) -Message 'manifest has exactly two components'
+    Assert-True -Condition (@($manifest.components).Count -eq 5) -Message 'manifest has five standalone skill components'
     $archManifest = @($manifest.components | Where-Object { $_.name -eq 'architecture-collaboration' })[0]
     $hatchManifest = @($manifest.components | Where-Object { $_.name -eq 'hatch-pet' })[0]
     Assert-True -Condition (@($archManifest.owned).Count -eq 5 -and @($hatchManifest.owned).Count -eq 1) -Message 'manifest ownership boundaries are exact'
@@ -202,7 +202,7 @@ try {
     Assert-True -Condition (((Get-TreeSnapshot $testRepo) -join "`n") -eq ($freshAgentPreviewRepo -join "`n")) -Message 'unknown agent preview preserves full repo'
     Assert-True -Condition (Invoke-Captured $syncScript @('-Apply','-Component','agent-fresh_agent','-PlanHash',$freshAgentHash,'-CodexHome',$hatchHome)) -Message 'unknown agent applies'
     $manifestAfterUnknown = Get-Content $manifestPath -Raw | ConvertFrom-Json
-    Assert-True -Condition (@($manifestAfterUnknown.components).Count -eq 4 -and @($manifestAfterUnknown.components | Where-Object name -eq 'FreshSkill').Count -eq 1 -and @($manifestAfterUnknown.components | Where-Object name -eq 'agent-fresh_agent').Count -eq 1) -Message 'unknown components are separate manifest entries'
+    Assert-True -Condition (@($manifestAfterUnknown.components).Count -eq (@($manifest.components).Count + 2) -and @($manifestAfterUnknown.components | Where-Object name -eq 'FreshSkill').Count -eq 1 -and @($manifestAfterUnknown.components | Where-Object name -eq 'agent-fresh_agent').Count -eq 1) -Message 'unknown components are separate manifest entries'
     Assert-True -Condition ((@($manifestAfterUnknown.components | Where-Object name -eq 'architecture-collaboration').Count -eq 1) -and (@($manifestAfterUnknown.components | Where-Object name -eq 'hatch-pet').Count -eq 1)) -Message 'original components remain complete'
     $freshSkillEntry = @($manifestAfterUnknown.components | Where-Object name -eq 'FreshSkill')[0]; $freshAgentEntry = @($manifestAfterUnknown.components | Where-Object name -eq 'agent-fresh_agent')[0]
     Assert-True -Condition ([string]$freshSkillEntry.owned[0] -eq 'skills/FreshSkill' -and @($freshSkillEntry.dependencies).Count -eq 0 -and [string]$freshAgentEntry.owned[0] -eq 'agents/fresh_agent.toml' -and @($freshAgentEntry.dependencies).Count -eq 0) -Message 'unknown owned specs and dependencies are exact'

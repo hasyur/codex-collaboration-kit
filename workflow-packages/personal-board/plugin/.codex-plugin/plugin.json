@@ -1,0 +1,7 @@
+{
+  "name": "personal-board",
+  "version": "1.0.0",
+  "description": "个人跨项目本地看板，自动记录执行元数据，显式保存目标、核验与交付结论。",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json"
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ee">
+  <title>Personal Board · 个人工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Personal Board 首页"><span class="brand-mark">p<span>·</span>b</span><span>PERSONAL<br>BOARD</span></a>
+      <div class="sidebar-heading">你的项目空间 <span>WORKSPACE</span></div>
+      <nav id="projects" aria-label="项目筛选"></nav>
+      <div class="sidebar-footer"><span class="tiny-label">工作方式</span><p>目标 → 推进 → 核验<br>复核 → 交付</p><span class="local-pill"><span></span> 仅本机访问</span><p class="small-print">所有工作目录的自动活动。<br>每 2 秒刷新收到的数据。</p></div>
+    </aside>
+    <main>
+      <header class="topbar"><span>个人项目工作台</span><div id="connection" role="status"><span class="connection-dot"></span><span id="connection-label">正在连接</span></div></header>
+      <section class="intro"><div><div class="eyebrow">KEEP WORK VISIBLE</div><h1 id="page-title">项目，都在这里。</h1><p id="page-subtitle">执行活动自动记录，目标、核验与交付结论由你明确提交。</p></div><div class="refresh-time" id="refresh-time">等待首次同步</div></section>
+      <section class="stats" aria-label="任务概览"><div><span class="stat-label">全部任务</span><strong id="stat-total">0</strong></div><div><span class="stat-label">正在推进</span><strong id="stat-active">0</strong></div><div><span class="stat-label">等待复核</span><strong id="stat-review">0</strong></div><div><span class="stat-label">已交付</span><strong id="stat-done">0</strong></div></section>
+      <section class="activity-panel" aria-label="项目自动活动">
+        <div class="activity-header"><div><div class="eyebrow">AUTOMATIC ACTIVITY</div><h2>项目自动活动</h2></div><span id="activity-status" class="activity-status">等待事件</span></div>
+        <p class="activity-hint">本地执行事件，独立于下方明确目标、核验与复核结论。</p>
+        <div id="activity-list" class="activity-list"><p class="placeholder">尚未收到自动事件；首次使用需在 Codex 的 /hooks 中信任 Personal Board Hooks。</p></div>
+        <p class="activity-footnote">自动按工作目录记录执行元数据。按采集时间排列，异步事件可能乱序；回合或子智能体结束不代表任务验收。</p>
+      </section>
+      <div class="section-bar"><h2>工作流结论 <span id="task-count">0</span></h2><div class="view-note">目标 · 核验 · 明确复核 <span class="mini-dot"></span></div></div>
+      <section class="workspace"><div id="task-list" class="task-list" aria-label="任务列表"></div><aside id="detail" class="detail" aria-label="任务详情"></aside></section>
+      <footer class="main-footer"><span>活动可见，结论有据。</span><span>PERSONAL BOARD / LOCAL</span></footer>
+    </main>
+  </div>
+</body>
+</html>
