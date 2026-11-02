@@ -37,6 +37,13 @@
         "skills/visual-design-workflow"
       ],
       "dependencies": []
+    },
+    {
+      "name": "technical-advisor",
+      "owned": [
+        "skills/technical-advisor"
+      ],
+      "dependencies": []
     }
   ]
 }

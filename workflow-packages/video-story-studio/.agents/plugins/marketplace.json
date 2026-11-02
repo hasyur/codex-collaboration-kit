@@ -1,0 +1,20 @@
+{
+  "name": "video-story-studio-personal",
+  "plugins": [
+    {
+      "name": "video-story-studio",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ],
+  "interface": {
+    "displayName": "Video Story Studio（个人）"
+  }
+}

@@ -1,6 +1,6 @@
 # 技能与角色的统一维护入口
 
-本仓库仅维护用户自定义技能及其配套角色，是这些内容的唯一日常维护入口。技能源码位于 `payload/skills`，角色源码位于 `payload/agents`，组件归属由 `components.json` 定义。
+本仓库仅维护用户自定义技能及其配套角色，是这些内容的唯一日常维护入口。技能源码位于 `payload/skills`，角色源码位于 `payload/agents`，组件归属由 `components.json` 定义。自定义插件型技能源码位于 `workflow-packages`，同样只在本仓库维护；插件缓存保留运行用途。
 
 - 仅在本仓库修改源码、审查差异和提交；不在运行目录建立单技能 Git 仓库。统一仓库不扩大单次任务范围。
 - 安装目录 `C:/Users/27029/.codex/skills` 和 `C:/Users/27029/.codex/agents` 保留运行文件。已确认修改完成后，用 `install.ps1 -Component <组件名> -CodexHome C:/Users/27029/.codex` 先预览，再按已有权限用 `-Apply` 安装；每次只处理本轮组件。

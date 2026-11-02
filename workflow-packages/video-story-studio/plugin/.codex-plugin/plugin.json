@@ -1,0 +1,11 @@
+{
+  "name": "video-story-studio",
+  "version": "1.3.0",
+  "description": "视频叙事工作流：先明确内容、全片基调和画面表达，再验证试片并按稿制作。",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Video Story Studio",
+    "shortDescription": "视频叙事工作流：从内容表达推进到成片"
+  }
+}

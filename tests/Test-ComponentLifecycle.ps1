@@ -90,7 +90,7 @@ try {
     $manifestPath = Join-Path $testRepo 'components.json'
     $manifestJson = Get-Content -LiteralPath $manifestPath -Raw
     $manifest = $manifestJson | ConvertFrom-Json
-    Assert-True -Condition (@($manifest.components).Count -eq 4) -Message 'manifest has the four custom components'
+    Assert-True -Condition (@($manifest.components).Count -eq 5) -Message 'manifest has the five custom components'
     $initialComponentCount = @($manifest.components).Count
     $archManifest = @($manifest.components | Where-Object { $_.name -eq 'architecture-collaboration' })[0]
     $hatchManifest = @($manifest.components | Where-Object { $_.name -eq 'hatch-pet' })[0]

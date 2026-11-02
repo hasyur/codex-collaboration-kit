@@ -46,3 +46,7 @@ sessions/
 tmp/
 temp/
 attachments/
+
+# Source-only marketplace descriptors for the two custom workflow packages.
+!workflow-packages/*/.agents/plugins/
+!workflow-packages/*/.agents/plugins/marketplace.json

@@ -1,0 +1,4 @@
+interface:
+  display_name: "技术顾问"
+  short_description: "检索其他领域同类问题的成熟解法，筛选当前项目可用方案并给出推荐"
+  default_prompt: "使用 $technical-advisor，基于我的问题和相关代码，查找其他领域同类问题的成熟解法，筛选当前可用方案，给出推荐、适用条件、代价和关键来源。"

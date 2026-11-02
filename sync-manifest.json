@@ -1,0 +1,375 @@
+{
+  "schema": 1,
+  "snapshotDate": "2026-11-03",
+  "maintenanceMode": "repository is the source; installed files are runtime copies",
+  "workflowCount": 7,
+  "counts": {
+    "decision-led-engineering": 4,
+    "decision-led-engineering-v2": 9,
+    "shared-configuration": 1,
+    "hatch-pet": 14,
+    "technical-advisor": 3,
+    "visual-design-workflow": 2,
+    "personal-board": 16,
+    "video-story-studio": 9
+  },
+  "exclusions": [
+    "third-party/upstream skills including Remotion",
+    "system and official plugin skills",
+    "incomplete backups",
+    "git metadata",
+    "bytecode and runtime caches",
+    "installed-state receipts",
+    "account credentials and user runtime data"
+  ],
+  "files": [
+    {
+      "workflow": "decision-led-engineering",
+      "path": "payload/agents/codesign_auditor.toml",
+      "bytes": 3333,
+      "sha256": "7f659e9a11fe649dca3b0c9c4b597b5aa386fe18a140f04b0dedf4ae779b37a9"
+    },
+    {
+      "workflow": "decision-led-engineering",
+      "path": "payload/agents/codesign_evidence.toml",
+      "bytes": 1326,
+      "sha256": "5fe2b6c91677c003f792741b7efd55350245f043772163cfcf3f88b1947c6232"
+    },
+    {
+      "workflow": "decision-led-engineering",
+      "path": "payload/agents/codesign_implementer.toml",
+      "bytes": 5019,
+      "sha256": "172210398a8637420c2a51a6da2e0e06a8c798b3f0a283985d7ee4ae51308f3e"
+    },
+    {
+      "workflow": "decision-led-engineering-v2",
+      "path": "payload/agents/led_v2_auditor.toml",
+      "bytes": 4940,
+      "sha256": "5fcf8a8397876b82c5d97fae51f8804fba95c5164e828089afc09342fc88d514"
+    },
+    {
+      "workflow": "decision-led-engineering-v2",
+      "path": "payload/agents/led_v2_evidence.toml",
+      "bytes": 1012,
+      "sha256": "d2f2d00e78cba24d0bb21920c3c9640849e7b3c50cefe03a742ac23a9ca5ddda"
+    },
+    {
+      "workflow": "decision-led-engineering-v2",
+      "path": "payload/agents/led_v2_implementer.toml",
+      "bytes": 6691,
+      "sha256": "93338b0395fb369f4cb2f3781e0ebb7666165f43b427370180227436815d4a92"
+    },
+    {
+      "workflow": "shared-configuration",
+      "path": "payload/AGENTS.md",
+      "bytes": 877,
+      "sha256": "18e2720c00e6b99ce74b727bb45725538576fb15d9bbde704ae5a1526eabfccb"
+    },
+    {
+      "workflow": "decision-led-engineering",
+      "path": "payload/skills/decision-led-engineering/SKILL.md",
+      "bytes": 12047,
+      "sha256": "0aec555104a0398b46e9a46d0416e1f232e6c18f6702200c3283d41405490353"
+    },
+    {
+      "workflow": "decision-led-engineering-v2",
+      "path": "payload/skills/decision-led-engineering-v2/agents/openai.yaml",
+      "bytes": 162,
+      "sha256": "871ca5db81627587e5c29f8ed0a0c31745e4274d85315165d14e2555bbdafc61"
+    },
+    {
+      "workflow": "decision-led-engineering-v2",
+      "path": "payload/skills/decision-led-engineering-v2/references/delivery.md",
+      "bytes": 9592,
+      "sha256": "43c922df3f22f31de3fd0a69a1f66d86e3e9b63510ad0a02f031715ccd9002e2"
+    },
+    {
+      "workflow": "decision-led-engineering-v2",
+      "path": "payload/skills/decision-led-engineering-v2/references/exploration.md",
+      "bytes": 6620,
+      "sha256": "70b7f0f52d743c7790897c3037b653e1384a6bddaf7ec1508c921ddb675ed348"
+    },
+    {
+      "workflow": "decision-led-engineering-v2",
+      "path": "payload/skills/decision-led-engineering-v2/references/task-agreement.md",
+      "bytes": 12801,
+      "sha256": "d868d3ea25ee72cc396c483d3cf94bc405d017d36b48cd998c674d6740eb9d31"
+    },
+    {
+      "workflow": "decision-led-engineering-v2",
+      "path": "payload/skills/decision-led-engineering-v2/references/validation.md",
+      "bytes": 9356,
+      "sha256": "75863ae4d4f7878a851cb0086b938de8648adbecbe600b49fe2bb0b64fce2513"
+    },
+    {
+      "workflow": "decision-led-engineering-v2",
+      "path": "payload/skills/decision-led-engineering-v2/SKILL.md",
+      "bytes": 17422,
+      "sha256": "83636a7693e70b098c376a74f3698ded0d119b74b1d6adc6e6116a4c9319e47f"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/agents/openai.yaml",
+      "bytes": 244,
+      "sha256": "b97c303df63c69a8857047bd87b8e681a2b7800138ede0d0b6aaac440d503d23"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/LICENSE.txt",
+      "bytes": 10776,
+      "sha256": "4dd13869245e356246a5b770723247bbb80a8f07a181d1d3d873a1734297cdb9"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/references/animation-rows.md",
+      "bytes": 1787,
+      "sha256": "5bdbb5693334a447128ed74af41981212d746bcbc21452671c21bdae8a39492f"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/references/codex-pet-contract.md",
+      "bytes": 788,
+      "sha256": "ce9a9d2cef4d9cdb16c3ae53c106681d98b8ae3919a56fe74323f6f88a06f90d"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/references/qa-rubric.md",
+      "bytes": 4156,
+      "sha256": "f2eab6f7fb85dcde5c9d7ba1a7a4b0e371ab95aa61ca8cd7783cca67275a5cc7"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/scripts/compose_atlas.py",
+      "bytes": 5750,
+      "sha256": "a76d7c8b81033353004f5cafab8fa174c314f1d79158b69bc83a2f0bd6047fdf"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/scripts/derive_running_left_from_running_right.py",
+      "bytes": 5159,
+      "sha256": "b3fc9b4a160ba39803a84ea61b7c4729ff8dc9e92bbc9399246350bffa04681f"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/scripts/extract_strip_frames.py",
+      "bytes": 13935,
+      "sha256": "c9a251acf4532831b32c03d169b6c39ba891aa37ba65ea79e5d08dae297ea497"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/scripts/inspect_frames.py",
+      "bytes": 8962,
+      "sha256": "f196917c645e910a0d594608fa43cfb043ed294a4c60dffdf3846061b65c53c7"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/scripts/make_contact_sheet.py",
+      "bytes": 2992,
+      "sha256": "28ab6f17909dd471ba6c9529b343fd9303ec9e35c551ceac23c98808224e701c"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/scripts/prepare_pet_run.py",
+      "bytes": 32866,
+      "sha256": "200b19089148be7a0467cfb5224a7286c76bc7ca5634210eeb2e8112d2016711"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/scripts/render_animation_previews.py",
+      "bytes": 2547,
+      "sha256": "911e8813e1b79b7f9da44fae8a667c044818e8c71f41eaa4b280e91c78cde61e"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/scripts/validate_atlas.py",
+      "bytes": 5394,
+      "sha256": "649a9a242d171da032de0cab1744f11629db3a2c88253fd3215e1a1174c29465"
+    },
+    {
+      "workflow": "hatch-pet",
+      "path": "payload/skills/hatch-pet/SKILL.md",
+      "bytes": 37296,
+      "sha256": "7ab0f01e8561085d1b494a6ca74abed766c655da8ec98284fb38a362c19d6871"
+    },
+    {
+      "workflow": "technical-advisor",
+      "path": "payload/skills/technical-advisor/agents/openai.yaml",
+      "bytes": 373,
+      "sha256": "325c41af7c27ffc18aa874cc92c001e9ae1407d4e54fa951f4f5ea1d04faa4d5"
+    },
+    {
+      "workflow": "technical-advisor",
+      "path": "payload/skills/technical-advisor/assets/consultation-record.md",
+      "bytes": 1400,
+      "sha256": "709e639a7b2076fec8fc0ea494b765818a58fbc707b9f44ef5462551bf8c9dd8"
+    },
+    {
+      "workflow": "technical-advisor",
+      "path": "payload/skills/technical-advisor/SKILL.md",
+      "bytes": 4205,
+      "sha256": "f94cb07cd9c2009891022fd6abffe43db83bf4d2a45012ebc6e14d91089d7822"
+    },
+    {
+      "workflow": "visual-design-workflow",
+      "path": "payload/skills/visual-design-workflow/agents/openai.yaml",
+      "bytes": 171,
+      "sha256": "2f6f9b9c0ea04a7a9813e552624288026646f3393dd29a8b9769be151d7a34c9"
+    },
+    {
+      "workflow": "visual-design-workflow",
+      "path": "payload/skills/visual-design-workflow/SKILL.md",
+      "bytes": 10483,
+      "sha256": "15202d03f81516748d8e8a492d703c6827f64a34026dc16ed1e011cd57cb5631"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/.agents/plugins/marketplace.json",
+      "bytes": 338,
+      "sha256": "53d5441b1ac4800bde9c249b32a3347dec39c7cf17609a057a85389072255d75"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/install.py",
+      "bytes": 6505,
+      "sha256": "373ec6942c826f519a2e0b5e9e42c2de1e9d2d30333831d1b4cc1f08f71903ec"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/plugin/.codex-plugin/plugin.json",
+      "bytes": 244,
+      "sha256": "a84cd8db3fc6a16e1a89e5ff8ac40e23161defc17e87c25cbde18ee25b7b252f"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/plugin/hooks/hooks.json",
+      "bytes": 3539,
+      "sha256": "0c4987b15cbee16758fd169950ea6bcafa3361b16596c2575331759d4bc9c95e"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/plugin/skills/personal-board/assets/app.js",
+      "bytes": 13093,
+      "sha256": "1505f0649951b6450c56436da708cd39247054a686256cf23d3ce13845c944ca"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/plugin/skills/personal-board/assets/index.html",
+      "bytes": 3268,
+      "sha256": "ce874841d4d322b796c47497e02d3bd1b205e1f21f867e5576acc41252ad2c24"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/plugin/skills/personal-board/assets/style.css",
+      "bytes": 14019,
+      "sha256": "b123bba86039de40611ca6211912468908169c8321698380bf6b6bc917e062a3"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/plugin/skills/personal-board/references/commands.md",
+      "bytes": 2796,
+      "sha256": "a23fd0897fc3dbdcef204f34856021fc50352755cd95316f365bf3bc70736a41"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/plugin/skills/personal-board/scripts/collect_activity.py",
+      "bytes": 3638,
+      "sha256": "1943da6ae891ec137a6e5a0f816460cf89c9fca8f90f5c8987266462222afb96"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/plugin/skills/personal-board/scripts/personal_board.py",
+      "bytes": 33211,
+      "sha256": "7f0c504dd18e8bd84fe07c633682c20ec75ef27628c1d050c596516a1deea4a5"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/plugin/skills/personal-board/SKILL.md",
+      "bytes": 2554,
+      "sha256": "f3ca23e25215335c0b85c51f53e8083e47fbbc6017f5a62c846614e97c01aa27"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/README.md",
+      "bytes": 3028,
+      "sha256": "97a823512250942c83dfcd61a506521e6ecd1fe2f946cefaa529a9c1b1f0d7e9"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/start-board.cmd",
+      "bytes": 127,
+      "sha256": "a34d3dc7683a15c46e500c1f1dde0280cffef4a67de52dd776186ed2bd6777fb"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/stop-board.cmd",
+      "bytes": 119,
+      "sha256": "fb0417189b8c5dfb5bf55208249d1bff4585fdd033527aa068bd81029755a8f7"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/tests/test_regression.py",
+      "bytes": 15460,
+      "sha256": "672e8431cc636eb370429213dbfbe08be2fd4330f65b0a8564e65b839bc12db1"
+    },
+    {
+      "workflow": "personal-board",
+      "path": "workflow-packages/personal-board/tests/test_split.py",
+      "bytes": 12396,
+      "sha256": "87501aa73cfce5186634c628d4a7735bf9f3e79f6f191e7f62996a1db4bec28e"
+    },
+    {
+      "workflow": "video-story-studio",
+      "path": "workflow-packages/video-story-studio/.agents/plugins/marketplace.json",
+      "bytes": 403,
+      "sha256": "40ce906cab15d0841e51ff0474fb3c96295e55a4ab3b43cd04380876620d99f7"
+    },
+    {
+      "workflow": "video-story-studio",
+      "path": "workflow-packages/video-story-studio/agents/design_engineer.toml",
+      "bytes": 3127,
+      "sha256": "6ec5360de461490342157b1d0b339a4d1d5196b49c6bbd2a5c94de57c8ddd07d"
+    },
+    {
+      "workflow": "video-story-studio",
+      "path": "workflow-packages/video-story-studio/install.py",
+      "bytes": 6657,
+      "sha256": "00449b25b7f6fdd282339689abd2314ab4e8a529ba7fe213c570d1bb036ef125"
+    },
+    {
+      "workflow": "video-story-studio",
+      "path": "workflow-packages/video-story-studio/plugin/.codex-plugin/plugin.json",
+      "bytes": 396,
+      "sha256": "91b2a5d5012a8390b71940e2c124ee52fe49ef42a42ce7d16ac1c8d433429a60"
+    },
+    {
+      "workflow": "video-story-studio",
+      "path": "workflow-packages/video-story-studio/plugin/hooks/hooks.json",
+      "bytes": 15,
+      "sha256": "14591a020546a45fa0f190b317a5b31afccd2ca8187768941b308682925802d7"
+    },
+    {
+      "workflow": "video-story-studio",
+      "path": "workflow-packages/video-story-studio/plugin/skills/video-story-studio/agents/openai.yaml",
+      "bytes": 204,
+      "sha256": "5d980c3173a63686db9b2f00c62359e5ec2201c83f0ebc4dd7206962c76f16ff"
+    },
+    {
+      "workflow": "video-story-studio",
+      "path": "workflow-packages/video-story-studio/plugin/skills/video-story-studio/SKILL.md",
+      "bytes": 14767,
+      "sha256": "65e75ed8c9a9b6c4bcf69a238849e881daf6053b798a572c97017d74f05f419b"
+    },
+    {
+      "workflow": "video-story-studio",
+      "path": "workflow-packages/video-story-studio/README.md",
+      "bytes": 3228,
+      "sha256": "d1bd30c8a2cb32a66802a48a6c724032353abcc12b2afe6c80a7c308678a5540"
+    },
+    {
+      "workflow": "video-story-studio",
+      "path": "workflow-packages/video-story-studio/tests/test_install.py",
+      "bytes": 5798,
+      "sha256": "cf306218a4c68f20013c8bde46b6f979a1704fb8e3c0b6c25966e7350b6c1834"
+    }
+  ]
+}
