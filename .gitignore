@@ -46,7 +46,3 @@ sessions/
 tmp/
 temp/
 attachments/
-
-# Audited public Remotion design-token examples; other token files stay ignored.
-!payload/skills/remotion-best-practices/remotion-maps/techniques/maptiler/assets/tokens.ts
-!payload/skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maptiler/assets/tokens.ts

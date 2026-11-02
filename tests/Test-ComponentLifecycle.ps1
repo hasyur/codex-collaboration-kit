@@ -90,7 +90,7 @@ try {
     $manifestPath = Join-Path $testRepo 'components.json'
     $manifestJson = Get-Content -LiteralPath $manifestPath -Raw
     $manifest = $manifestJson | ConvertFrom-Json
-    Assert-True -Condition (@($manifest.components).Count -eq 5) -Message 'manifest has the five audited components'
+    Assert-True -Condition (@($manifest.components).Count -eq 4) -Message 'manifest has the four custom components'
     $initialComponentCount = @($manifest.components).Count
     $archManifest = @($manifest.components | Where-Object { $_.name -eq 'architecture-collaboration' })[0]
     $hatchManifest = @($manifest.components | Where-Object { $_.name -eq 'hatch-pet' })[0]
@@ -210,16 +210,12 @@ try {
     Assert-True -Condition ((Get-FileHash $imagegen -Algorithm SHA256).Hash -eq $imagegenHash) -Message 'system dependency is unchanged'
     foreach ($architectureRelative in @('AGENTS.md','agents/codesign_auditor.toml','agents/codesign_evidence.toml','agents/codesign_implementer.toml','skills/decision-led-engineering/SKILL.md')) { Assert-True -Condition (!(Test-Path (Join-Path $hatchHome ($architectureRelative -replace '/', '\')))) -Message "hatch excludes $architectureRelative" }
 
-    foreach ($blockedName in @('credentials.txt','debug.log','.codex-collaboration-kit-staging-test','token-store.db','tokens.ts')) { Write-TestFile (Join-Path $testRepo ('payload\skills\hatch-pet\' + $blockedName)) 'blocked' }
+    foreach ($blockedName in @('credentials.txt','debug.log','.codex-collaboration-kit-staging-test','token-store.db')) { Write-TestFile (Join-Path $testRepo ('payload\skills\hatch-pet\' + $blockedName)) 'blocked' }
     $blockedHome = Join-Path $testRoot 'blocked-home'; Write-TestFile (Join-Path $blockedHome 'skills\.system\imagegen\SKILL.md') 'dependency'
     Assert-True -Condition (Invoke-Captured $installScript @('-Component','hatch-pet','-CodexHome',$blockedHome)) -Message 'blocked payload preview succeeds'
     Assert-Contains $capturedOutput 'EXCLUDED skills/hatch-pet/credentials.txt'; Assert-Contains $capturedOutput 'EXCLUDED skills/hatch-pet/debug.log'
     Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','hatch-pet','-CodexHome',$blockedHome)) -Message 'blocked payload apply succeeds'
-    foreach ($blockedName in @('credentials.txt','debug.log','.codex-collaboration-kit-staging-test','token-store.db','tokens.ts')) { Assert-True -Condition (!(Test-Path (Join-Path $blockedHome ('skills\hatch-pet\' + $blockedName)))) -Message "blocked payload $blockedName is not deployed" }
-
-    $remotionHome = Join-Path $testRoot 'remotion-home'
-    Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','remotion-best-practices','-CodexHome',$remotionHome)) -Message 'Remotion component installs'
-    Assert-FileTreesEqual -Left (Join-Path $testRepo 'payload\skills\remotion-best-practices') -Right (Join-Path $remotionHome 'skills\remotion-best-practices') -Message 'complete Remotion snapshot including public visual tokens is deployed'
+    foreach ($blockedName in @('credentials.txt','debug.log','.codex-collaboration-kit-staging-test','token-store.db')) { Assert-True -Condition (!(Test-Path (Join-Path $blockedHome ('skills\hatch-pet\' + $blockedName)))) -Message "blocked payload $blockedName is not deployed" }
 
     $repoBeforeSync = Get-TreeSnapshot $testRepo
     Write-TestFile (Join-Path $hatchHome 'skills\hatch-pet\new-safe.txt') 'new safe'

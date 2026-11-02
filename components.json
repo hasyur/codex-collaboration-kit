@@ -37,13 +37,6 @@
         "skills/visual-design-workflow"
       ],
       "dependencies": []
-    },
-    {
-      "name": "remotion-best-practices",
-      "owned": [
-        "skills/remotion-best-practices"
-      ],
-      "dependencies": []
     }
   ]
 }
