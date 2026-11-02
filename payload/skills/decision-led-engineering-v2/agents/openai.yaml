@@ -1,0 +1,3 @@
+interface:
+  display_name: "LED v2"
+  short_description: "用户确认方案与修改范围，实施者精确执行，审查对照既有设计与最终改动"

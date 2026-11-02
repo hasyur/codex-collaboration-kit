@@ -13,7 +13,13 @@ function ConvertTo-ComponentRelative {
 }
 
 function Get-BlockedReason {
-    param([Parameter(Mandatory = $true)][string]$Name)
+    param([Parameter(Mandatory = $true)][string]$Name, [string]$Relative)
+    # These two audited Remotion files export public colors and timing values.
+    # Keep token/credential exclusions everywhere else, including tokens.ts.
+    if ($Name -eq 'tokens.ts' -and $Relative -and $Relative.Replace('\', '/') -in @(
+        'skills/remotion-best-practices/remotion-maps/techniques/maptiler/assets/tokens.ts',
+        'skills/remotion-best-practices/remotion-markup/remotion-maps/techniques/maptiler/assets/tokens.ts'
+    )) { return $null }
     if ($Name.StartsWith('.env', [StringComparison]::OrdinalIgnoreCase)) { return 'environment file' }
     if ($Name.StartsWith('.')) { return 'hidden/system path' }
     if ($Name -match '(?i)\.incomplete-backup-') { return 'incomplete backup' }
@@ -109,7 +115,7 @@ function Read-ComponentManifest {
                 Get-ChildItem -LiteralPath $full -Force -Recurse -File | ForEach-Object {
                     $fileRelative = $_.FullName.Substring($PayloadRoot.Length).TrimStart('\', '/').Replace('\', '/')
                     $blockedFile = $null
-                    foreach ($segment in ($fileRelative -split '/')) { $blockedFile = Get-BlockedReason -Name $segment; if ($blockedFile) { break } }
+                    foreach ($segment in ($fileRelative -split '/')) { $blockedFile = Get-BlockedReason -Name $segment -Relative $fileRelative; if ($blockedFile) { break } }
                     if ($blockedFile) { $excluded.Add([pscustomobject]@{ Relative = $fileRelative; Reason = $blockedFile }); return }
                     $fileKey = $fileRelative.ToLowerInvariant()
                     if ($owners.ContainsKey($fileKey)) { throw "Path has multiple component owners: $fileRelative" }

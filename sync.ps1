@@ -311,7 +311,7 @@ if (Test-Path -LiteralPath $skillsRoot -PathType Container) {
             $blocked = $false
             $blockedReason = $null
             foreach ($segment in $segments) {
-                $candidateReason = Get-BlockedReason -Name $segment
+                $candidateReason = Get-BlockedReason -Name $segment -Relative $relative
                 if ($candidateReason) {
                     $blocked = $true
                     $blockedReason = $candidateReason

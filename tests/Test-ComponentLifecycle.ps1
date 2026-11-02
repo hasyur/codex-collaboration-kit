@@ -90,7 +90,8 @@ try {
     $manifestPath = Join-Path $testRepo 'components.json'
     $manifestJson = Get-Content -LiteralPath $manifestPath -Raw
     $manifest = $manifestJson | ConvertFrom-Json
-    Assert-True -Condition (@($manifest.components).Count -eq 2) -Message 'manifest has exactly two components'
+    Assert-True -Condition (@($manifest.components).Count -eq 5) -Message 'manifest has the five audited components'
+    $initialComponentCount = @($manifest.components).Count
     $archManifest = @($manifest.components | Where-Object { $_.name -eq 'architecture-collaboration' })[0]
     $hatchManifest = @($manifest.components | Where-Object { $_.name -eq 'hatch-pet' })[0]
     Assert-True -Condition (@($archManifest.owned).Count -eq 5 -and @($hatchManifest.owned).Count -eq 1) -Message 'manifest ownership boundaries are exact'
@@ -101,7 +102,7 @@ try {
     $architectureAuditor = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_auditor.toml'))
     Assert-SixLineCard -Text $architectureSkill -Label 'lifecycle source skill'
     Assert-Contains $architectureSkill '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains $architectureSkill '验证阶梯固定为：纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试 → 独立审查'
+    Assert-Contains $architectureSkill '按用户完成条件、改动风险和仓库要求选择必要的定向测试、隔离数据端到端、性能/调用量、经授权真实数据烟测、全量测试与交付独立审查'
     Assert-Contains $architectureSkill '工作模式与阶段及执行权限正交'
     Assert-Contains $architectureSkill '探索不是正式版本交付'
     Assert-Contains $architectureImplementer '完整已确认六行交付卡'
@@ -166,7 +167,7 @@ try {
     $installedArchitectureAuditor = [IO.File]::ReadAllText((Join-Path $testHome 'agents\codesign_auditor.toml'))
     Assert-SixLineCard -Text $installedArchitectureSkill -Label 'lifecycle installed skill'
     Assert-Contains $installedArchitectureSkill '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains $installedArchitectureSkill '最终报告固定五轴：代码、测试、真实数据、运行进程、Git'
+    Assert-Contains $installedArchitectureSkill '代码、测试、真实数据、运行进程、Git'
     Assert-Contains $installedArchitectureSkill '工作模式与阶段及执行权限正交'
     Assert-Contains $installedArchitectureSkill '探索不是正式版本交付'
     Assert-Contains $installedArchitectureImplementer '完整已确认六行交付卡'
@@ -209,12 +210,16 @@ try {
     Assert-True -Condition ((Get-FileHash $imagegen -Algorithm SHA256).Hash -eq $imagegenHash) -Message 'system dependency is unchanged'
     foreach ($architectureRelative in @('AGENTS.md','agents/codesign_auditor.toml','agents/codesign_evidence.toml','agents/codesign_implementer.toml','skills/decision-led-engineering/SKILL.md')) { Assert-True -Condition (!(Test-Path (Join-Path $hatchHome ($architectureRelative -replace '/', '\')))) -Message "hatch excludes $architectureRelative" }
 
-    foreach ($blockedName in @('credentials.txt','debug.log','.codex-collaboration-kit-staging-test','token-store.db')) { Write-TestFile (Join-Path $testRepo ('payload\skills\hatch-pet\' + $blockedName)) 'blocked' }
+    foreach ($blockedName in @('credentials.txt','debug.log','.codex-collaboration-kit-staging-test','token-store.db','tokens.ts')) { Write-TestFile (Join-Path $testRepo ('payload\skills\hatch-pet\' + $blockedName)) 'blocked' }
     $blockedHome = Join-Path $testRoot 'blocked-home'; Write-TestFile (Join-Path $blockedHome 'skills\.system\imagegen\SKILL.md') 'dependency'
     Assert-True -Condition (Invoke-Captured $installScript @('-Component','hatch-pet','-CodexHome',$blockedHome)) -Message 'blocked payload preview succeeds'
     Assert-Contains $capturedOutput 'EXCLUDED skills/hatch-pet/credentials.txt'; Assert-Contains $capturedOutput 'EXCLUDED skills/hatch-pet/debug.log'
     Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','hatch-pet','-CodexHome',$blockedHome)) -Message 'blocked payload apply succeeds'
-    foreach ($blockedName in @('credentials.txt','debug.log','.codex-collaboration-kit-staging-test','token-store.db')) { Assert-True -Condition (!(Test-Path (Join-Path $blockedHome ('skills\hatch-pet\' + $blockedName)))) -Message "blocked payload $blockedName is not deployed" }
+    foreach ($blockedName in @('credentials.txt','debug.log','.codex-collaboration-kit-staging-test','token-store.db','tokens.ts')) { Assert-True -Condition (!(Test-Path (Join-Path $blockedHome ('skills\hatch-pet\' + $blockedName)))) -Message "blocked payload $blockedName is not deployed" }
+
+    $remotionHome = Join-Path $testRoot 'remotion-home'
+    Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','remotion-best-practices','-CodexHome',$remotionHome)) -Message 'Remotion component installs'
+    Assert-FileTreesEqual -Left (Join-Path $testRepo 'payload\skills\remotion-best-practices') -Right (Join-Path $remotionHome 'skills\remotion-best-practices') -Message 'complete Remotion snapshot including public visual tokens is deployed'
 
     $repoBeforeSync = Get-TreeSnapshot $testRepo
     Write-TestFile (Join-Path $hatchHome 'skills\hatch-pet\new-safe.txt') 'new safe'
@@ -246,7 +251,7 @@ try {
     Assert-True -Condition (((Get-TreeSnapshot $testRepo) -join "`n") -eq ($freshAgentPreviewRepo -join "`n")) -Message 'unknown agent preview preserves full repo'
     Assert-True -Condition (Invoke-Captured $syncScript @('-Apply','-Component','agent-fresh_agent','-PlanHash',$freshAgentHash,'-CodexHome',$hatchHome)) -Message 'unknown agent applies'
     $manifestAfterUnknown = Get-Content $manifestPath -Raw | ConvertFrom-Json
-    Assert-True -Condition (@($manifestAfterUnknown.components).Count -eq 4 -and @($manifestAfterUnknown.components | Where-Object name -eq 'FreshSkill').Count -eq 1 -and @($manifestAfterUnknown.components | Where-Object name -eq 'agent-fresh_agent').Count -eq 1) -Message 'unknown components are separate manifest entries'
+    Assert-True -Condition (@($manifestAfterUnknown.components).Count -eq ($initialComponentCount + 2) -and @($manifestAfterUnknown.components | Where-Object name -eq 'FreshSkill').Count -eq 1 -and @($manifestAfterUnknown.components | Where-Object name -eq 'agent-fresh_agent').Count -eq 1) -Message 'unknown components are separate manifest entries'
     Assert-True -Condition ((@($manifestAfterUnknown.components | Where-Object name -eq 'architecture-collaboration').Count -eq 1) -and (@($manifestAfterUnknown.components | Where-Object name -eq 'hatch-pet').Count -eq 1)) -Message 'original components remain complete'
     $freshSkillEntry = @($manifestAfterUnknown.components | Where-Object name -eq 'FreshSkill')[0]; $freshAgentEntry = @($manifestAfterUnknown.components | Where-Object name -eq 'agent-fresh_agent')[0]
     Assert-True -Condition ([string]$freshSkillEntry.owned[0] -eq 'skills/FreshSkill' -and @($freshSkillEntry.dependencies).Count -eq 0 -and [string]$freshAgentEntry.owned[0] -eq 'agents/fresh_agent.toml' -and @($freshAgentEntry.dependencies).Count -eq 0) -Message 'unknown owned specs and dependencies are exact'

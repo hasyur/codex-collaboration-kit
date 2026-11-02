@@ -20,6 +20,30 @@
       "dependencies": [
         "system:imagegen"
       ]
+    },
+    {
+      "name": "architecture-collaboration-v2",
+      "owned": [
+        "agents/led_v2_auditor.toml",
+        "agents/led_v2_evidence.toml",
+        "agents/led_v2_implementer.toml",
+        "skills/decision-led-engineering-v2"
+      ],
+      "dependencies": []
+    },
+    {
+      "name": "visual-design-workflow",
+      "owned": [
+        "skills/visual-design-workflow"
+      ],
+      "dependencies": []
+    },
+    {
+      "name": "remotion-best-practices",
+      "owned": [
+        "skills/remotion-best-practices"
+      ],
+      "dependencies": []
     }
   ]
 }
