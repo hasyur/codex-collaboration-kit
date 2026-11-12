@@ -44,6 +44,13 @@
         "skills/technical-advisor"
       ],
       "dependencies": []
+    },
+    {
+      "name": "local-worktree-preview",
+      "owned": [
+        "skills/local-worktree-preview"
+      ],
+      "dependencies": []
     }
   ]
 }

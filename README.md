@@ -11,6 +11,7 @@
 | 视觉设计工作流 | `payload/skills/visual-design-workflow/` |
 | 跨领域技术顾问 | `payload/skills/technical-advisor/` |
 | Hatch Pet | `payload/skills/hatch-pet/` |
+| 本地 Worktree 预览交付 | `payload/skills/local-worktree-preview/` |
 | Personal Board | `workflow-packages/personal-board/` |
 | Video Story Studio | `workflow-packages/video-story-studio/` |
 
@@ -18,7 +19,7 @@
 
 ## 安装独立组件
 
-PowerShell 安装器默认只预览，可用组件为 `architecture-collaboration`、`architecture-collaboration-v2`、`visual-design-workflow`、`technical-advisor` 和 `hatch-pet`。
+PowerShell 安装器默认只预览，可用组件为 `architecture-collaboration`、`architecture-collaboration-v2`、`visual-design-workflow`、`technical-advisor`、`hatch-pet` 和 `local-worktree-preview`。
 
 ```powershell
 .\install.ps1 -Component architecture-collaboration-v2 -CodexHome "$env:USERPROFILE\.codex"
