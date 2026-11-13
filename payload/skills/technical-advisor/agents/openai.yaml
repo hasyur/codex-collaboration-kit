@@ -1,4 +1,4 @@
 interface:
   display_name: "技术顾问"
-  short_description: "检索其他领域同类问题的成熟解法，筛选当前项目可用方案并给出推荐"
-  default_prompt: "使用 $technical-advisor，基于我的问题和相关代码，查找其他领域同类问题的成熟解法，筛选当前可用方案，给出推荐、适用条件、代价和关键来源。"
+  short_description: "查找其他行业同类问题的成熟解法，判断迁移条件并起草可复用知识"
+  default_prompt: "使用 $technical-advisor，根据当前项目的问题查找其他行业的成熟解法，给出值得试的做法、代价和出处，并展示可复用的入库草稿。"
