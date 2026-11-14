@@ -184,10 +184,20 @@ try {
     Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration-v2','-CodexHome',$ledHome)) -Message 'LED v2 installs independently'
     $ledBeforeV21 = @(Get-TreeSnapshot $ledHome)
     Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration-v2-1','-CodexHome',$ledHome)) -Message 'LED v2.1 installs alongside LED v2'
-    $ledChanges = @(Compare-Object -ReferenceObject $ledBeforeV21 -DifferenceObject @(Get-TreeSnapshot $ledHome))
-    $unexpectedLedChanges = @($ledChanges | Where-Object { $_.SideIndicator -ne '=>' -or $_.InputObject -notlike 'skills\decision-led-engineering-v2-1\*' })
-    Assert-True -Condition ($unexpectedLedChanges.Count -eq 0) -Message 'LED v2.1 install adds files only under its own skill'
-    Assert-True -Condition (Test-Path -LiteralPath (Join-Path $ledHome 'skills\decision-led-engineering-v2-1\SKILL.md') -PathType Leaf) -Message 'LED v2.1 skill is installed'
+    $ledV21Paths = @(
+        'agents\led_v21_evidence.toml',
+        'agents\led_v21_implementer.toml',
+        'agents\led_v21_auditor.toml',
+        'skills\decision-led-engineering-v2-1\SKILL.md',
+        'skills\decision-led-engineering-v2-1\agents\openai.yaml'
+    )
+    $ledV21Files = @(foreach ($relative in $ledV21Paths) {
+        $payloadFile = Join-Path $testRepo "payload\$relative"
+        '{0}|{1}' -f $relative, (Get-FileHash -LiteralPath $payloadFile -Algorithm SHA256).Hash
+    })
+    $expectedLedFiles = $ledBeforeV21 + $ledV21Files
+    $ledDifferences = @(Compare-Object -ReferenceObject $expectedLedFiles -DifferenceObject @(Get-TreeSnapshot $ledHome))
+    Assert-True -Condition ($ledDifferences.Count -eq 0) -Message 'LED v2.1 installs its skill and three roles with original contents and preserves LED v2'
 
     $hatchHome = Join-Path $testRoot 'hatch-home'; New-Item -ItemType Directory -Force -Path $hatchHome | Out-Null
     $hatchMissingBefore = Get-TreeSnapshot $hatchHome

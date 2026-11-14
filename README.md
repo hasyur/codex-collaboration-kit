@@ -8,7 +8,7 @@
 | --- | --- |
 | LED | `payload/skills/decision-led-engineering/`，角色为 `payload/agents/codesign_*.toml` |
 | LED v2 | `payload/skills/decision-led-engineering-v2/`，角色为 `payload/agents/led_v2_*.toml` |
-| LED v2.1 | `payload/skills/decision-led-engineering-v2-1/`，按需接续需求和选型决定 |
+| LED v2.1 | `payload/skills/decision-led-engineering-v2-1/`，角色为 `payload/agents/led_v21_*.toml` |
 | 视觉设计工作流 | `payload/skills/visual-design-workflow/` |
 | 跨领域技术顾问 | `payload/skills/technical-advisor/` |
 | Grill | `payload/skills/grill/` |
@@ -31,7 +31,9 @@ PowerShell 安装器默认只预览，组件名见 `components.json`。
 
 `grill`、`architect` 和 `architecture-collaboration-v2-1` 可分别安装。主线程可直接使用 `$grill` 或 `$architect` 讨论设计，选用 `$decision-led-engineering-v2-1` 时可直接接续对话、已有设计文档或前两个技能的结论。LED v2 的入口是 `$decision-led-engineering-v2`。
 
-Hatch Pet 依赖目标环境已有的系统 `imagegen` 技能。角色文件随组件保存，目标环境仍按已有配置注册需要的角色。本库不包含账户配置与完整 `config.toml`。
+`architecture-collaboration-v2-1` 随技能安装三个按需调用的角色 `led_v21_evidence`、`led_v21_implementer` 和 `led_v21_auditor`。角色在 Codex 用户目录的 `agents/` 下。
+
+Hatch Pet 依赖目标环境已有的系统 `imagegen` 技能。其他组件的角色文件随组件保存，目标环境按已有配置注册所需角色。本库不包含账户配置与完整 `config.toml`。
 
 技术顾问保留远程已有的恢复副本；本次不修改外部项目及现有目录链接。需要恢复时，安装器将其安装到 `.codex/skills/technical-advisor`，不会重建外部项目链接。
 
