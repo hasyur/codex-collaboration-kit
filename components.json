@@ -32,6 +32,13 @@
       "dependencies": []
     },
     {
+      "name": "architecture-collaboration-v2-1",
+      "owned": [
+        "skills/decision-led-engineering-v2-1"
+      ],
+      "dependencies": []
+    },
+    {
       "name": "visual-design-workflow",
       "owned": [
         "skills/visual-design-workflow"

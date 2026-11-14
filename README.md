@@ -8,6 +8,7 @@
 | --- | --- |
 | LED | `payload/skills/decision-led-engineering/`，角色为 `payload/agents/codesign_*.toml` |
 | LED v2 | `payload/skills/decision-led-engineering-v2/`，角色为 `payload/agents/led_v2_*.toml` |
+| LED v2.1 | `payload/skills/decision-led-engineering-v2-1/`，搭配 Grill 和 Architect 按需使用 |
 | 视觉设计工作流 | `payload/skills/visual-design-workflow/` |
 | 跨领域技术顾问 | `payload/skills/technical-advisor/` |
 | Grill | `payload/skills/grill/` |
@@ -21,12 +22,14 @@
 
 ## 安装独立组件
 
-PowerShell 安装器默认只预览，可用组件为 `architecture-collaboration`、`architecture-collaboration-v2`、`visual-design-workflow`、`technical-advisor`、`hatch-pet`、`local-worktree-preview`、`grill` 和 `architect`。
+PowerShell 安装器默认只预览，组件名见 `components.json`。
 
 ```powershell
 .\install.ps1 -Component architecture-collaboration-v2 -CodexHome "$env:USERPROFILE\.codex"
 .\install.ps1 -Apply -Component architecture-collaboration-v2 -CodexHome "$env:USERPROFILE\.codex"
 ```
+
+组合使用时分别安装 `grill`、`architect` 和 `architecture-collaboration-v2-1`，在对话中选用 `$decision-led-engineering-v2-1`。LED v2 可通过 `$decision-led-engineering-v2` 独立使用。
 
 Hatch Pet 依赖目标环境已有的系统 `imagegen` 技能。角色文件随组件保存，目标环境仍按已有配置注册需要的角色。本库不包含账户配置与完整 `config.toml`。
 

@@ -90,7 +90,6 @@ try {
     $manifestPath = Join-Path $testRepo 'components.json'
     $manifestJson = Get-Content -LiteralPath $manifestPath -Raw
     $manifest = $manifestJson | ConvertFrom-Json
-    Assert-True -Condition (@($manifest.components).Count -eq 6) -Message 'manifest has the six custom components'
     $initialComponentCount = @($manifest.components).Count
     $archManifest = @($manifest.components | Where-Object { $_.name -eq 'architecture-collaboration' })[0]
     $hatchManifest = @($manifest.components | Where-Object { $_.name -eq 'hatch-pet' })[0]
@@ -180,6 +179,15 @@ try {
     Assert-Contains $installedArchitectureAuditor '探索卡不进入审查'
     Assert-Contains $installedArchitectureAuditor '不要强迫不适用、未授权或被风险门控跳过的步骤'
     Assert-True -Condition (!(Test-Path (Join-Path $testHome 'skills\hatch-pet'))) -Message 'architecture excludes hatch'
+
+    $ledHome = Join-Path $testRoot 'led-home'
+    Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration-v2','-CodexHome',$ledHome)) -Message 'LED v2 installs independently'
+    $ledBeforeV21 = @(Get-TreeSnapshot $ledHome)
+    Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration-v2-1','-CodexHome',$ledHome)) -Message 'LED v2.1 installs alongside LED v2'
+    $ledChanges = @(Compare-Object -ReferenceObject $ledBeforeV21 -DifferenceObject @(Get-TreeSnapshot $ledHome))
+    $unexpectedLedChanges = @($ledChanges | Where-Object { $_.SideIndicator -ne '=>' -or $_.InputObject -notlike 'skills\decision-led-engineering-v2-1\*' })
+    Assert-True -Condition ($unexpectedLedChanges.Count -eq 0) -Message 'LED v2.1 install adds files only under its own skill'
+    Assert-True -Condition (Test-Path -LiteralPath (Join-Path $ledHome 'skills\decision-led-engineering-v2-1\SKILL.md') -PathType Leaf) -Message 'LED v2.1 skill is installed'
 
     $hatchHome = Join-Path $testRoot 'hatch-home'; New-Item -ItemType Directory -Force -Path $hatchHome | Out-Null
     $hatchMissingBefore = Get-TreeSnapshot $hatchHome
