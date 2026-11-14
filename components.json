@@ -34,10 +34,17 @@
     {
       "name": "architecture-collaboration-v2-1",
       "owned": [
-        "agents/led_v21_evidence.toml",
         "agents/led_v21_implementer.toml",
         "agents/led_v21_auditor.toml",
         "skills/decision-led-engineering-v2-1"
+      ],
+      "dependencies": []
+    },
+    {
+      "name": "gather-evidence",
+      "owned": [
+        "agents/evidence_collector.toml",
+        "skills/gather-evidence"
       ],
       "dependencies": []
     },
