@@ -51,6 +51,20 @@
         "skills/local-worktree-preview"
       ],
       "dependencies": []
+    },
+    {
+      "name": "grill",
+      "owned": [
+        "skills/grill"
+      ],
+      "dependencies": []
+    },
+    {
+      "name": "architect",
+      "owned": [
+        "skills/architect"
+      ],
+      "dependencies": []
     }
   ]
 }

@@ -1,6 +1,6 @@
 # 自定义 Codex 工作流
 
-本仓库是用户自定义技能及配套角色的唯一日常维护入口。先在这里修改、验证并提交，再按组件安装到运行目录；运行副本不另建 Git 仓库。第三方或上游技能（例如 Remotion）、系统技能和官方插件不纳入本库。
+本仓库是用户自定义技能及配套角色的唯一日常维护入口。先在这里修改、验证并提交，再按组件安装到运行目录；运行副本不另建 Git 仓库。第三方技能（例如 Remotion）、系统技能和官方插件由各自来源维护。用户已接管的本地派生版按本库的自定义技能维护。
 
 本次整理日期：2026-11-03。保留远程已有的七套自定义工作流；LED 与 LED v2 使用本次已确认的精确修改、方案确认和越界停机规则。
 
@@ -10,6 +10,8 @@
 | LED v2 | `payload/skills/decision-led-engineering-v2/`，角色为 `payload/agents/led_v2_*.toml` |
 | 视觉设计工作流 | `payload/skills/visual-design-workflow/` |
 | 跨领域技术顾问 | `payload/skills/technical-advisor/` |
+| Grill | `payload/skills/grill/` |
+| Architect | `payload/skills/architect/` |
 | Hatch Pet | `payload/skills/hatch-pet/` |
 | 本地 Worktree 预览交付 | `payload/skills/local-worktree-preview/` |
 | Personal Board | `workflow-packages/personal-board/` |
@@ -19,7 +21,7 @@
 
 ## 安装独立组件
 
-PowerShell 安装器默认只预览，可用组件为 `architecture-collaboration`、`architecture-collaboration-v2`、`visual-design-workflow`、`technical-advisor`、`hatch-pet` 和 `local-worktree-preview`。
+PowerShell 安装器默认只预览，可用组件为 `architecture-collaboration`、`architecture-collaboration-v2`、`visual-design-workflow`、`technical-advisor`、`hatch-pet`、`local-worktree-preview`、`grill` 和 `architect`。
 
 ```powershell
 .\install.ps1 -Component architecture-collaboration-v2 -CodexHome "$env:USERPROFILE\.codex"
@@ -29,6 +31,12 @@ PowerShell 安装器默认只预览，可用组件为 `architecture-collaboratio
 Hatch Pet 依赖目标环境已有的系统 `imagegen` 技能。角色文件随组件保存，目标环境仍按已有配置注册需要的角色。本库不包含账户配置与完整 `config.toml`。
 
 技术顾问保留远程已有的恢复副本；本次不修改外部项目及现有目录链接。需要恢复时，安装器将其安装到 `.codex/skills/technical-advisor`，不会重建外部项目链接。
+
+## Nagi 技能的本地维护
+
+`grill` 和 `architect` 以 [nagi-studio/skills 的 b7bb3ee](https://github.com/nagi-studio/skills/tree/b7bb3ee09f502ffd68cee984b8344b2af3b616e6) 为首次接管基线。上游目录分别是 `skills/pondering/grill` 和 `skills/rookie/architect`。许可证随各自组件安装。
+
+Nagi 有更新时，先比较上游新版本与上次记录的上游版本，再对照本库的改动决定取舍。在本库提交选定的改动并记录取用的上游提交，然后按对应组件安装。
 
 ## 安装自定义插件
 
