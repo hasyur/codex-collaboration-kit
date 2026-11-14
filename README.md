@@ -32,7 +32,7 @@ PowerShell 安装器默认只预览，组件名见 `components.json`。
 
 `grill`、`architect` 和 `architecture-collaboration-v2-1` 可分别安装。主线程可直接使用 `$grill` 或 `$architect` 讨论设计，选用 `$decision-led-engineering-v2-1` 时可直接接续对话、已有设计文档或前两个技能的结论。LED v2 的入口是 `$decision-led-engineering-v2`。
 
-`gather-evidence` 独立安装，包含 `$gather-evidence` 技能和 `evidence_collector` 角色。LED v2.1 可选用该技能，`architecture-collaboration-v2-1` 安装实施与审查角色。
+`gather-evidence` 独立安装，包含 `$gather-evidence` 技能和 `evidence_collector` 角色。启用技能后默认先派取证者。LED v2.1 调查跨文件或运行证据时默认使用该技能，`architecture-collaboration-v2-1` 安装实施与审查角色。
 
 从含旧取证角色的 v2.1 升级时，先安装 `gather-evidence`，再更新 v2.1。确认运行目录中的 `agents/led_v21_evidence.toml` 与旧版 kit 一致后可移除该旧副本。
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "取证"
-  short_description: "按需只读核对代码、配置、日志与运行证据，返回事实和出处"
-  default_prompt: "用 $gather-evidence 核实这个问题的现状和证据。"
+  short_description: "默认先派子 agent 只读查证，返回已知事实、出处与未知项"
+  default_prompt: "用 $gather-evidence 派取证者核实这个问题的现状和证据。"
