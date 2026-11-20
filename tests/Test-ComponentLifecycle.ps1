@@ -186,6 +186,7 @@ try {
     Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration-v2-1','-CodexHome',$ledHome)) -Message 'LED v2.1 installs alongside LED v2'
     $ledV21Paths = @(
         'agents\led_v21_implementer.toml',
+        'agents\led_v21_acceptance.toml',
         'agents\led_v21_auditor.toml',
         'skills\decision-led-engineering-v2-1\SKILL.md',
         'skills\decision-led-engineering-v2-1\agents\openai.yaml'
@@ -196,7 +197,7 @@ try {
     })
     $expectedLedFiles = $ledBeforeV21 + $ledV21Files
     $ledDifferences = @(Compare-Object -ReferenceObject $expectedLedFiles -DifferenceObject @(Get-TreeSnapshot $ledHome))
-    Assert-True -Condition ($ledDifferences.Count -eq 0) -Message 'LED v2.1 installs its skill, implementer, and auditor alongside LED v2'
+    Assert-True -Condition ($ledDifferences.Count -eq 0) -Message 'LED v2.1 installs its skill, implementer, acceptance tester, and auditor alongside LED v2'
 
     $evidenceHome = Join-Path $testRoot 'evidence-home'
     Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','gather-evidence','-CodexHome',$evidenceHome)) -Message 'evidence skill installs without LED'
