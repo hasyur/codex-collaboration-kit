@@ -2,12 +2,8 @@
 
 本仓库是用户自定义技能及配套角色的唯一日常维护入口。先在这里修改、验证并提交，再按组件安装到运行目录；运行副本不另建 Git 仓库。第三方技能（例如 Remotion）、系统技能和官方插件由各自来源维护。用户已接管的本地派生版按本库的自定义技能维护。
 
-本次整理日期：2026-11-03。保留远程已有的七套自定义工作流；LED 与 LED v2 使用本次已确认的精确修改、方案确认和越界停机规则。
-
 | 工作流 | 维护路径 |
 | --- | --- |
-| LED | `payload/skills/decision-led-engineering/`，角色为 `payload/agents/codesign_*.toml` |
-| LED v2 | `payload/skills/decision-led-engineering-v2/`，角色为 `payload/agents/led_v2_*.toml` |
 | LED v2.1 | `payload/skills/decision-led-engineering-v2-1/`，配套实施、产品验收和代码审查角色 |
 | 取证 | `payload/skills/gather-evidence/`，角色为 `payload/agents/evidence_collector.toml` |
 | 视觉设计工作流 | `payload/skills/visual-design-workflow/` |
@@ -19,18 +15,18 @@
 | Personal Board | `workflow-packages/personal-board/` |
 | Video Story Studio | `workflow-packages/video-story-studio/` |
 
-`payload/AGENTS.md` 保存全局维护约定。`sync-manifest.json` 记录这次提交中 58 个工作流源文件的字节数与 SHA-256，用于核对归档和恢复；它不执行自动同步。
+`payload/AGENTS.md` 保存全局维护约定，由 `shared-configuration` 组件独立安装。`sync-manifest.json` 是 2026-11-03 的历史归档清单，记录当时 58 个源文件的字节数与 SHA-256。
 
 ## 安装独立组件
 
 PowerShell 安装器默认只预览，组件名见 `components.json`。
 
 ```powershell
-.\install.ps1 -Component architecture-collaboration-v2 -CodexHome "$env:USERPROFILE\.codex"
-.\install.ps1 -Apply -Component architecture-collaboration-v2 -CodexHome "$env:USERPROFILE\.codex"
+.\install.ps1 -Component architecture-collaboration-v2-1 -CodexHome "$env:USERPROFILE\.codex"
+.\install.ps1 -Apply -Component architecture-collaboration-v2-1 -CodexHome "$env:USERPROFILE\.codex"
 ```
 
-`grill`、`architect` 和 `architecture-collaboration-v2-1` 可分别安装。主线程可直接使用 `$grill` 或 `$architect` 讨论设计，选用 `$decision-led-engineering-v2-1` 时可直接接续对话、已有设计文档或前两个技能的结论。LED v2 的入口是 `$decision-led-engineering-v2`。
+`grill`、`architect` 和 `architecture-collaboration-v2-1` 可分别安装。主线程可直接使用 `$grill` 或 `$architect` 讨论设计，选用 `$decision-led-engineering-v2-1` 时可直接接续对话、已有设计文档或前两个技能的结论。
 
 `gather-evidence` 独立安装，包含 `$gather-evidence` 技能和 `evidence_collector` 角色。启用技能后默认先派取证者。LED v2.1 调查跨文件或运行证据时默认使用该技能，`architecture-collaboration-v2-1` 安装实施、产品验收与代码审查角色。
 
@@ -59,6 +55,8 @@ python install.py --plan
 Video Story Studio 位于 `workflow-packages/video-story-studio`，同样先执行 `python install.py --plan`。工程角色位于该包 `agents/design_engineer.toml`；安装器不会覆盖或注册全局角色。具体行为见各包说明。
 
 ## 历史与边界
+
+LED 原版和 v2 已归档。使用本地标签 `archive/led-v1-v2-2026-11-27` 可查阅退役前的源码、角色和测试。
 
 日常 Git 远程使用 `hasyur/codex-collaboration-kit`。独立仓库与旧 Design Studio 的完整历史另行归档，不将旧入口重新加入当前工作流。
 

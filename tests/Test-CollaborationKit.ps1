@@ -92,92 +92,10 @@ function New-TestJunction {
     [void]$script:junctions.Add($Link)
 }
 
-function Assert-SixLineCard {
-    param([Parameter(Mandatory = $true)][string]$Text, [Parameter(Mandatory = $true)][string]$Label)
-    foreach ($field in @('可见结果：', '用户操作路径：', '唯一基线：', '允许范围：', '验收证据：', '交付权限：')) {
-        Assert-True -Condition ($Text -match [regex]::Escape($field)) -Message "$Label contains six-line field $field"
-    }
-    Assert-Contains -Output @($Text) -Text '允许范围：（工作模式：探索 / 交付；含必须保留、明确不做）'
-    foreach ($legacyField in @('决策版本：', '可观察结果：', '必须保留：', '禁止事项：', '验证方式：', '未确认的上层推断：', '写入授权：')) {
-        Assert-True -Condition ($Text -notmatch ('(?m)^' + [regex]::Escape($legacyField))) -Message "$Label does not retain legacy field $legacyField"
-    }
-}
-
 try {
     New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
     $testRepo = Join-Path $testRoot 'repo'
     Copy-Item -LiteralPath $repoRoot -Destination $testRepo -Recurse -Force
-
-    $d014Skill = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\skills\decision-led-engineering\SKILL.md'))
-    $d014Implementer = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_implementer.toml'))
-    $d014Evidence = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_evidence.toml'))
-    $d014Auditor = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_auditor.toml'))
-    Assert-Contains -Output @($d014Skill) -Text '每轮实施只能使用一个由主线程确认的有效架构基线'
-    Assert-Contains -Output @($d014Skill) -Text '不得自动判优，立即停机并交由用户选定唯一基线'
-    Assert-Contains -Output @($d014Skill) -Text '核心概念、模块职责、事实来源以及模型与代码的权威归属'
-    Assert-Contains -Output @($d014Skill) -Text '每轮只推进一个用户可判断的端到端结果；跨出允许范围或同时解决其他问题时停机返回主线程'
-    Assert-Contains -Output @($d014Skill) -Text '所有新增生产级机制（不限于字段）都必须同时有当前风险证据、当前生产者/写入者和当前消费者'
-    Assert-Contains -Output @($d014Skill) -Text '任何审计账本、哈希、多重校验或其他生产级机制缺一不得加入或应判为范围偏离'
-    Assert-Contains -Output @($d014Skill) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
-    Assert-Contains -Output @($d014Skill) -Text '冻结后的任何写入都会使旧审查失效'
-    Assert-SixLineCard -Text $d014Skill -Label 'source skill'
-    Assert-Contains -Output @($d014Skill) -Text '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains -Output @($d014Skill) -Text '整卡是本轮唯一事实源，不与其他短包并存'
-    Assert-Contains -Output @($d014Skill) -Text '新决定必须明确是独立、补充还是替代既有决定'
-    Assert-Contains -Output @($d014Skill) -Text '按用户完成条件、改动风险和仓库要求选择必要的定向测试、隔离数据端到端、性能/调用量、经授权真实数据烟测、全量测试与交付独立审查'
-    Assert-Contains -Output @($d014Skill) -Text '失败先归类为产品缺陷、测试环境缺陷或网络故障'
-    Assert-Contains -Output @($d014Skill) -Text '过程产物在创建时登记到当前任务快照的精确路径'
-    Assert-Contains -Output @($d014Skill) -Text '代码、测试、真实数据、运行进程、Git'
-    Assert-Contains -Output @($d014Skill) -Text '交付权限可以在一句话中组合确认，但执行和最终状态仍逐项记录'
-    Assert-Contains -Output @($d014Implementer) -Text '发现架构来源冲突不得自动判优'
-    Assert-Contains -Output @($d014Implementer) -Text 'model_reasoning_effort = "max"'
-    Assert-Contains -Output @($d014Implementer) -Text '完整六行交付卡'
-    Assert-Contains -Output @($d014Implementer) -Text 'description = "仅在主线程提供完整已确认六行交付卡后'
-    Assert-True -Condition ($d014Implementer -notmatch 'description = .*实施短包') -Message 'source implementer description has no legacy short-package term'
-    Assert-Contains -Output @($d014Implementer) -Text '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains -Output @($d014Implementer) -Text '不存在未确认的上层推断'
-    Assert-Contains -Output @($d014Implementer) -Text '不与旧八行短包拼接'
-    Assert-Contains -Output @($d014Implementer) -Text '工作模式与当前阶段、执行权限正交'
-    Assert-Contains -Output @($d014Implementer) -Text '探索：只做获批、可撤销的单次可运行实验切片'
-    Assert-Contains -Output @($d014Implementer) -Text '只跑定向测试'
-    Assert-Contains -Output @($d014Implementer) -Text '不要求全量测试、独立审查或提交'
-    Assert-Contains -Output @($d014Implementer) -Text '交付：只有当行为已经由用户认可且主线程使用新六行卡确认交付时才执行'
-    Assert-Contains -Output @($d014Implementer) -Text '纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试'
-    Assert-Contains -Output @($d014Implementer) -Text '真实数据烟测必须有明确授权和风险门控'
-    Assert-Contains -Output @($d014Implementer) -Text '判断实际需要是随机性、相似性还是推理，选择满足需求的最小能力'
-    Assert-Contains -Output @($d014Implementer) -Text '估算每次触发处理的对象数、外部调用次数及时间/成本上界'
-    Assert-Contains -Output @($d014Implementer) -Text '先产出结构化决定，再执行写 Persona、发消息、查记忆或其他副作用'
-    Assert-Contains -Output @($d014Implementer) -Text '每一阶段只注入明确允许清单中的上下文'
-    Assert-Contains -Output @($d014Implementer) -Text '代码负责时间、随机数、ID、校验和持久化'
-    Assert-Contains -Output @($d014Implementer) -Text '若主线程确认的新卡改变当前卡，立即停止旧实现'
-    Assert-Contains -Output @($d014Implementer) -Text '前级失败立即停止并分类'
-    Assert-Contains -Output @($d014Implementer) -Text '分类为产品缺陷、测试环境缺陷或网络故障'
-    Assert-Contains -Output @($d014Implementer) -Text '过程产物创建时登记当前任务快照中的精确路径'
-    Assert-Contains -Output @($d014Implementer) -Text '按代码、测试、真实数据、运行进程、Git五轴报告'
-    Assert-Contains -Output @($d014Implementer) -Text '受影响边界的核心概念、模块职责、事实来源和模型/代码权威，任一项未闭合就不修改'
-    Assert-Contains -Output @($d014Implementer) -Text '所有新增生产级机制（不限于字段）必须同时有当前风险证据、当前生产者/写入者和当前消费者'
-    Assert-Contains -Output @($d014Implementer) -Text '探索和交付都必须在全部写入完成后停止写入并冻结同一工作树'
-    Assert-Contains -Output @($d014Evidence) -Text '不得自动选择基线、补全职责或替主线程做决定'
-    Assert-Contains -Output @($d014Evidence) -Text 'model_reasoning_effort = "max"'
-    Assert-Contains -Output @($d014Evidence) -Text '只读收集当前代码、配置、日志和运行证据'
-    Assert-Contains -Output @($d014Evidence) -Text '不要提出完整方案，不要做产品或架构决定'
-    Assert-Contains -Output @($d014Evidence) -Text '只检查六行交付卡的字段是否完整、用户是否确认、是否存在未确认的上层推断'
-    Assert-Contains -Output @($d014Auditor) -Text '只在交付模式的实现者完成全部写入和必要验证、并冻结同一工作树状态上审查'
-    Assert-Contains -Output @($d014Auditor) -Text '六行交付卡是唯一事实源'
-    Assert-Contains -Output @($d014Auditor) -Text '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains -Output @($d014Auditor) -Text '若卡片不完整、未确认、工作模式不是交付、尚未冻结，或含未确认的上层推断，归类为决策缺口并停止审查'
-    Assert-Contains -Output @($d014Auditor) -Text '若审查期间出现新确认卡且改变了本次冻结卡，当前审查立即失效并停止，等待新状态重新冻结；该生命周期失效不归类为决策缺口'
-    Assert-True -Condition ($d014Auditor -notmatch '或新卡已改变旧卡，归类为决策缺口') -Message 'source auditor does not classify every changed card as a decision gap'
-    Assert-Contains -Output @($d014Skill) -Text '工作模式与阶段及执行权限正交'
-    Assert-Contains -Output @($d014Skill) -Text '探索不是正式版本交付'
-    Assert-Contains -Output @($d014Skill) -Text '探索期不得调用 `codesign_auditor`'
-    Assert-Contains -Output @($d014Auditor) -Text '工作模式不是交付、尚未冻结'
-    Assert-Contains -Output @($d014Auditor) -Text '探索卡不进入审查'
-    Assert-Contains -Output @($d014Auditor) -Text '核对交付验证是否按必要性遵循“纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试”'
-    Assert-Contains -Output @($d014Auditor) -Text '不要强迫不适用、未授权或被风险门控跳过的步骤'
-    Assert-Contains -Output @($d014Auditor) -Text '所有新增生产级机制（不限于字段）都必须同时有当前风险证据、当前生产者/写入者和当前消费者'
-    Assert-Contains -Output @($d014Auditor) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
-    Assert-Contains -Output @($d014Auditor) -Text '决策缺口、实现缺陷或验证缺口'
 
     $installHome = Join-Path $testRoot 'install-home'
     New-Item -ItemType Directory -Force -Path $installHome | Out-Null
@@ -188,99 +106,22 @@ try {
     $syncScript = Join-Path $testRepo 'sync.ps1'
 
     $installBefore = Get-TreeSnapshot -Root $installHome
-    Assert-True -Condition (Invoke-Captured -ScriptPath $installScript -Arguments @('-Component', 'architecture-collaboration', '-CodexHome', $installHome)) -Message 'install preview succeeds'
+    Assert-True -Condition (Invoke-Captured -ScriptPath $installScript -Arguments @('-Component', 'shared-configuration', '-CodexHome', $installHome)) -Message 'install preview succeeds'
     Assert-Contains -Output $capturedOutput -Text 'PREVIEW ONLY; no files written'
     Assert-True -Condition ((Get-TreeSnapshot -Root $installHome) -join "`n" -eq ($installBefore -join "`n")) -Message 'install preview writes nothing'
 
-    Assert-True -Condition (Invoke-Captured -ScriptPath $installScript -Arguments @('-Apply', '-Component', 'architecture-collaboration', '-CodexHome', $installHome)) -Message 'install apply succeeds'
+    Assert-True -Condition (Invoke-Captured -ScriptPath $installScript -Arguments @('-Apply', '-Component', 'shared-configuration', '-CodexHome', $installHome)) -Message 'install apply succeeds'
     Assert-Contains -Output $capturedOutput -Text 'BACKUP AGENTS.md'
     Assert-True -Condition (@(Get-ChildItem -LiteralPath $installHome -Filter 'AGENTS.md.incomplete-backup-*' -File).Count -eq 1) -Message 'install creates one timestamped backup'
     $backup = Get-ChildItem -LiteralPath $installHome -Filter 'AGENTS.md.incomplete-backup-*' -File | Select-Object -First 1
     Assert-True -Condition ([IO.File]::ReadAllText($backup.FullName) -eq 'old-agents') -Message 'backup preserves overwritten content'
     Assert-True -Condition ([IO.File]::ReadAllText((Join-Path $installHome 'keep.txt')) -eq 'keep-extra') -Message 'install preserves extra target files'
-    Assert-True -Condition (Test-Path -LiteralPath (Join-Path $installHome 'agents\codesign_auditor.toml')) -Message 'install adds agent payload'
-    $installedD014 = @{
-        skill = [IO.File]::ReadAllText((Join-Path $installHome 'skills\decision-led-engineering\SKILL.md'))
-        implementer = [IO.File]::ReadAllText((Join-Path $installHome 'agents\codesign_implementer.toml'))
-        evidence = [IO.File]::ReadAllText((Join-Path $installHome 'agents\codesign_evidence.toml'))
-        auditor = [IO.File]::ReadAllText((Join-Path $installHome 'agents\codesign_auditor.toml'))
-    }
-    Assert-Contains -Output @($installedD014.skill) -Text '每轮实施只能使用一个由主线程确认的有效架构基线'
-    Assert-Contains -Output @($installedD014.skill) -Text '不得自动判优，立即停机并交由用户选定唯一基线'
-    Assert-Contains -Output @($installedD014.skill) -Text '核心概念、模块职责、事实来源以及模型与代码的权威归属'
-    Assert-Contains -Output @($installedD014.skill) -Text '每轮只推进一个用户可判断的端到端结果；跨出允许范围或同时解决其他问题时停机返回主线程'
-    Assert-Contains -Output @($installedD014.skill) -Text '所有新增生产级机制（不限于字段）都必须同时有当前风险证据、当前生产者/写入者和当前消费者'
-    Assert-Contains -Output @($installedD014.skill) -Text '任何审计账本、哈希、多重校验或其他生产级机制缺一不得加入或应判为范围偏离'
-    Assert-Contains -Output @($installedD014.skill) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
-    Assert-Contains -Output @($installedD014.skill) -Text '冻结后的任何写入都会使旧审查失效'
-    Assert-SixLineCard -Text $installedD014.skill -Label 'installed skill'
-    Assert-Contains -Output @($installedD014.skill) -Text '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains -Output @($installedD014.skill) -Text '整卡是本轮唯一事实源，不与其他短包并存'
-    Assert-Contains -Output @($installedD014.skill) -Text '新决定必须明确是独立、补充还是替代既有决定'
-    Assert-Contains -Output @($installedD014.skill) -Text '按用户完成条件、改动风险和仓库要求选择必要的定向测试、隔离数据端到端、性能/调用量、经授权真实数据烟测、全量测试与交付独立审查'
-    Assert-Contains -Output @($installedD014.skill) -Text '失败先归类为产品缺陷、测试环境缺陷或网络故障'
-    Assert-Contains -Output @($installedD014.skill) -Text '过程产物在创建时登记到当前任务快照的精确路径'
-    Assert-Contains -Output @($installedD014.skill) -Text '代码、测试、真实数据、运行进程、Git'
-    Assert-Contains -Output @($installedD014.skill) -Text '交付权限可以在一句话中组合确认，但执行和最终状态仍逐项记录'
-    Assert-Contains -Output @($installedD014.implementer) -Text '发现架构来源冲突不得自动判优'
-    Assert-Contains -Output @($installedD014.implementer) -Text 'model_reasoning_effort = "max"'
-    Assert-Contains -Output @($installedD014.implementer) -Text '完整六行交付卡'
-    Assert-Contains -Output @($installedD014.implementer) -Text 'description = "仅在主线程提供完整已确认六行交付卡后'
-    Assert-True -Condition ($installedD014.implementer -notmatch 'description = .*实施短包') -Message 'installed implementer description has no legacy short-package term'
-    Assert-Contains -Output @($installedD014.implementer) -Text '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains -Output @($installedD014.implementer) -Text '不存在未确认的上层推断'
-    Assert-Contains -Output @($installedD014.implementer) -Text '不与旧八行短包拼接'
-    Assert-Contains -Output @($installedD014.implementer) -Text '工作模式与当前阶段、执行权限正交'
-    Assert-Contains -Output @($installedD014.implementer) -Text '探索：只做获批、可撤销的单次可运行实验切片'
-    Assert-Contains -Output @($installedD014.implementer) -Text '只跑定向测试'
-    Assert-Contains -Output @($installedD014.implementer) -Text '不要求全量测试、独立审查或提交'
-    Assert-Contains -Output @($installedD014.implementer) -Text '交付：只有当行为已经由用户认可且主线程使用新六行卡确认交付时才执行'
-    Assert-Contains -Output @($installedD014.implementer) -Text '纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试'
-    Assert-Contains -Output @($installedD014.implementer) -Text '真实数据烟测必须有明确授权和风险门控'
-    Assert-Contains -Output @($installedD014.implementer) -Text '判断实际需要是随机性、相似性还是推理，选择满足需求的最小能力'
-    Assert-Contains -Output @($installedD014.implementer) -Text '估算每次触发处理的对象数、外部调用次数及时间/成本上界'
-    Assert-Contains -Output @($installedD014.implementer) -Text '先产出结构化决定，再执行写 Persona、发消息、查记忆或其他副作用'
-    Assert-Contains -Output @($installedD014.implementer) -Text '每一阶段只注入明确允许清单中的上下文'
-    Assert-Contains -Output @($installedD014.implementer) -Text '代码负责时间、随机数、ID、校验和持久化'
-    Assert-Contains -Output @($installedD014.implementer) -Text '若主线程确认的新卡改变当前卡，立即停止旧实现'
-    Assert-Contains -Output @($installedD014.implementer) -Text '前级失败立即停止并分类'
-    Assert-Contains -Output @($installedD014.implementer) -Text '分类为产品缺陷、测试环境缺陷或网络故障'
-    Assert-Contains -Output @($installedD014.implementer) -Text '过程产物创建时登记当前任务快照中的精确路径'
-    Assert-Contains -Output @($installedD014.implementer) -Text '按代码、测试、真实数据、运行进程、Git五轴报告'
-    Assert-Contains -Output @($installedD014.implementer) -Text '受影响边界的核心概念、模块职责、事实来源和模型/代码权威，任一项未闭合就不修改'
-    Assert-Contains -Output @($installedD014.implementer) -Text '所有新增生产级机制（不限于字段）必须同时有当前风险证据、当前生产者/写入者和当前消费者'
-    Assert-Contains -Output @($installedD014.implementer) -Text '探索和交付都必须在全部写入完成后停止写入并冻结同一工作树'
-    Assert-Contains -Output @($installedD014.implementer) -Text '每轮只实现一个用户可判断的端到端结果；发现范围扩散时立即停止'
-    Assert-Contains -Output @($installedD014.evidence) -Text '不得自动选择基线、补全职责或替主线程做决定'
-    Assert-Contains -Output @($installedD014.evidence) -Text 'model_reasoning_effort = "max"'
-    Assert-Contains -Output @($installedD014.evidence) -Text '只读收集当前代码、配置、日志和运行证据'
-    Assert-Contains -Output @($installedD014.evidence) -Text '不要提出完整方案，不要做产品或架构决定'
-    Assert-Contains -Output @($installedD014.evidence) -Text '只检查六行交付卡的字段是否完整、用户是否确认、是否存在未确认的上层推断'
-    Assert-Contains -Output @($installedD014.auditor) -Text '只在交付模式的实现者完成全部写入和必要验证、并冻结同一工作树状态上审查'
-    Assert-Contains -Output @($installedD014.auditor) -Text '六行交付卡是唯一事实源'
-    Assert-Contains -Output @($installedD014.auditor) -Text '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains -Output @($installedD014.auditor) -Text '若卡片不完整、未确认、工作模式不是交付、尚未冻结，或含未确认的上层推断，归类为决策缺口并停止审查'
-    Assert-Contains -Output @($installedD014.auditor) -Text '若审查期间出现新确认卡且改变了本次冻结卡，当前审查立即失效并停止，等待新状态重新冻结；该生命周期失效不归类为决策缺口'
-    Assert-True -Condition ($installedD014.auditor -notmatch '或新卡已改变旧卡，归类为决策缺口') -Message 'installed auditor does not classify every changed card as a decision gap'
-    Assert-Contains -Output @($installedD014.skill) -Text '工作模式与阶段及执行权限正交'
-    Assert-Contains -Output @($installedD014.skill) -Text '探索不是正式版本交付'
-    Assert-Contains -Output @($installedD014.skill) -Text '探索期不得调用 `codesign_auditor`'
-    Assert-Contains -Output @($installedD014.auditor) -Text '工作模式不是交付、尚未冻结'
-    Assert-Contains -Output @($installedD014.auditor) -Text '探索卡不进入审查'
-    Assert-Contains -Output @($installedD014.auditor) -Text '核对交付验证是否按必要性遵循“纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试”'
-    Assert-Contains -Output @($installedD014.auditor) -Text '不要强迫不适用、未授权或被风险门控跳过的步骤'
-    Assert-Contains -Output @($installedD014.auditor) -Text '所有新增生产级机制（不限于字段）都必须同时有当前风险证据、当前生产者/写入者和当前消费者'
-    Assert-Contains -Output @($installedD014.auditor) -Text '组件安装、同步和破坏性卸载保护中的现有哈希安全例外必须保留'
-    Assert-Contains -Output @($installedD014.auditor) -Text '决策缺口、实现缺陷或验证缺口'
-    Assert-True -Condition ($installedD014.skill -eq $d014Skill) -Message 'installed skill payload matches source payload'
-    Assert-True -Condition ($installedD014.implementer -eq $d014Implementer) -Message 'installed implementer payload matches source payload'
-    Assert-True -Condition ($installedD014.evidence -eq $d014Evidence) -Message 'installed evidence payload matches source payload'
-    Assert-True -Condition ($installedD014.auditor -eq $d014Auditor) -Message 'installed auditor payload matches source payload'
+    Assert-True -Condition ((Get-FileHash -LiteralPath (Join-Path $installHome 'AGENTS.md')).Hash -eq (Get-FileHash -LiteralPath (Join-Path $testRepo 'payload\AGENTS.md')).Hash) -Message 'installed shared configuration matches payload'
 
     $live = Join-Path $testRoot 'live'
-    New-Item -ItemType Directory -Force -Path (Join-Path $live 'agents'),(Join-Path $live 'skills\decision-led-engineering'),(Join-Path $live 'skills\NewSkill') | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $live 'agents'),(Join-Path $live 'skills\decision-led-engineering-v2-1'),(Join-Path $live 'skills\NewSkill') | Out-Null
     Copy-Item -LiteralPath (Join-Path $testRepo 'payload\AGENTS.md') -Destination (Join-Path $live 'AGENTS.md')
-    Copy-Item -LiteralPath (Join-Path $testRepo 'payload\skills\decision-led-engineering\SKILL.md') -Destination (Join-Path $live 'skills\decision-led-engineering\SKILL.md')
+    Copy-Item -LiteralPath (Join-Path $testRepo 'payload\skills\decision-led-engineering-v2-1\SKILL.md') -Destination (Join-Path $live 'skills\decision-led-engineering-v2-1\SKILL.md')
     Write-TestFile -Path (Join-Path $live 'agents\new_agent.toml') -Content 'name = "new_agent"'
     Write-TestFile -Path (Join-Path $live 'skills\NewSkill\SKILL.md') -Content 'new skill'
     Write-TestFile -Path (Join-Path $live 'skills\NewSkill\assets\good.txt') -Content 'safe asset'
@@ -355,10 +196,10 @@ try {
     Write-TestFile -Path $repoExtra -Content 'must remain'
     $liveAgents = Join-Path $live 'AGENTS.md'
     [IO.File]::Delete($liveAgents)
-    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Component', 'architecture-collaboration', '-CodexHome', $live)) -Message 'sync preview handles live deletion without repository deletion'
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Component', 'shared-configuration', '-CodexHome', $live)) -Message 'sync preview handles live deletion without repository deletion'
     Assert-Contains -Output $capturedOutput -Text 'EXCLUDED AGENTS.md (not present; repository content is not deleted)'
     $missingPlanHash = Get-PlanHashFromOutput -Output $capturedOutput
-    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Apply', '-Component', 'architecture-collaboration', '-PlanHash', $missingPlanHash, '-CodexHome', $live)) -Message 'sync apply handles live deletion without repository deletion'
+    Assert-True -Condition (Invoke-Captured -ScriptPath $syncScript -Arguments @('-Apply', '-Component', 'shared-configuration', '-PlanHash', $missingPlanHash, '-CodexHome', $live)) -Message 'sync apply handles live deletion without repository deletion'
     Assert-True -Condition (Test-Path -LiteralPath (Join-Path $testRepo 'payload\AGENTS.md')) -Message 'live deletion does not delete repository AGENTS'
     Assert-True -Condition (Test-Path -LiteralPath $repoExtra) -Message 'live deletion does not delete repository extras'
 
@@ -403,10 +244,10 @@ try {
     $payloadReparseTarget = Join-Path $testRoot 'payload-reparse-target'
     New-Item -ItemType Directory -Force -Path (Join-Path $payloadReparseTarget 'LinkedSkill') | Out-Null
     Write-TestFile -Path (Join-Path $payloadReparseTarget 'LinkedSkill\SKILL.md') -Content 'reparse source'
-    Remove-Item -LiteralPath (Join-Path $payloadReparseRepo 'payload\skills\decision-led-engineering') -Recurse -Force
-    New-TestJunction -Link (Join-Path $payloadReparseRepo 'payload\skills\decision-led-engineering') -Target (Join-Path $payloadReparseTarget 'LinkedSkill')
+    Remove-Item -LiteralPath (Join-Path $payloadReparseRepo 'payload\skills\decision-led-engineering-v2-1') -Recurse -Force
+    New-TestJunction -Link (Join-Path $payloadReparseRepo 'payload\skills\decision-led-engineering-v2-1') -Target (Join-Path $payloadReparseTarget 'LinkedSkill')
     $payloadReparseHome = Join-Path $testRoot 'payload-reparse-home'
-    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $payloadReparseRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'architecture-collaboration', '-CodexHome', $payloadReparseHome))) -Message 'install rejects reparse payload source'
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $payloadReparseRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'architecture-collaboration-v2-1', '-CodexHome', $payloadReparseHome))) -Message 'install rejects reparse payload source'
     Assert-True -Condition ($capturedError -match 'reparse point') -Message 'install payload reparse rejection is explicit'
 
     $installRootReparseRepo = Join-Path $testRoot 'install-root-reparse-repo'
@@ -415,7 +256,7 @@ try {
     New-Item -ItemType Directory -Force -Path $installRootReal | Out-Null
     $installRootLink = Join-Path $testRoot 'install-root-link'
     New-TestJunction -Link $installRootLink -Target $installRootReal
-    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $installRootReparseRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'architecture-collaboration', '-CodexHome', $installRootLink))) -Message 'install rejects reparse CodexHome root'
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $installRootReparseRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'shared-configuration', '-CodexHome', $installRootLink))) -Message 'install rejects reparse CodexHome root'
     Assert-True -Condition ($capturedError -match 'reparse point') -Message 'install CodexHome reparse rejection is explicit'
 
     $installParentRepo = Join-Path $testRoot 'install-parent-reparse-repo'
@@ -425,7 +266,7 @@ try {
     $installParentReal = Join-Path $testRoot 'install-parent-real'
     New-Item -ItemType Directory -Force -Path (Join-Path $installParentReal 'agents') | Out-Null
     New-TestJunction -Link (Join-Path $installParentHome 'agents') -Target (Join-Path $installParentReal 'agents')
-    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $installParentRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'architecture-collaboration', '-CodexHome', $installParentHome))) -Message 'install rejects reparse target parent'
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $installParentRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'architecture-collaboration-v2-1', '-CodexHome', $installParentHome))) -Message 'install rejects reparse target parent'
     Assert-True -Condition ($capturedError -match 'reparse point') -Message "install target parent reparse rejection is explicit: $capturedError"
 
     $syncRootRepo = Join-Path $testRoot 'sync-root-reparse-repo'

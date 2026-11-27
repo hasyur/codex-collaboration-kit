@@ -69,17 +69,6 @@ function Set-Manifest {
     [IO.File]::WriteAllText((Join-Path $Repo 'components.json'), (([pscustomobject]$document | ConvertTo-Json -Depth 12) + "`n"))
 }
 
-function Assert-SixLineCard {
-    param([Parameter(Mandatory = $true)][string]$Text, [Parameter(Mandatory = $true)][string]$Label)
-    foreach ($field in @('可见结果：', '用户操作路径：', '唯一基线：', '允许范围：', '验收证据：', '交付权限：')) {
-        Assert-True -Condition ($Text -match [regex]::Escape($field)) -Message "$Label contains six-line field $field"
-    }
-    Assert-Contains $Text '允许范围：（工作模式：探索 / 交付；含必须保留、明确不做）'
-    foreach ($legacyField in @('决策版本：', '可观察结果：', '必须保留：', '禁止事项：', '验证方式：', '未确认的上层推断：', '写入授权：')) {
-        Assert-True -Condition ($Text -notmatch ('(?m)^' + [regex]::Escape($legacyField))) -Message "$Label does not retain legacy field $legacyField"
-    }
-}
-
 try {
     New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
     $testRepo = Join-Path $testRoot 'repo'
@@ -91,25 +80,10 @@ try {
     $manifestJson = Get-Content -LiteralPath $manifestPath -Raw
     $manifest = $manifestJson | ConvertFrom-Json
     $initialComponentCount = @($manifest.components).Count
-    $archManifest = @($manifest.components | Where-Object { $_.name -eq 'architecture-collaboration' })[0]
+    $sharedManifest = @($manifest.components | Where-Object { $_.name -eq 'shared-configuration' })[0]
     $hatchManifest = @($manifest.components | Where-Object { $_.name -eq 'hatch-pet' })[0]
-    Assert-True -Condition (@($archManifest.owned).Count -eq 5 -and @($hatchManifest.owned).Count -eq 1) -Message 'manifest ownership boundaries are exact'
+    Assert-True -Condition (@($sharedManifest.owned).Count -eq 1 -and $sharedManifest.owned[0] -eq 'AGENTS.md' -and @($hatchManifest.owned).Count -eq 1) -Message 'manifest ownership boundaries are exact'
     Assert-True -Condition ([string]$hatchManifest.owned[0] -eq 'skills/hatch-pet' -and @($hatchManifest.dependencies) -contains 'system:imagegen') -Message 'hatch ownership and dependency are exact'
-    $architectureSkill = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\skills\decision-led-engineering\SKILL.md'))
-    $architectureImplementer = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_implementer.toml'))
-    $architectureEvidence = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_evidence.toml'))
-    $architectureAuditor = [IO.File]::ReadAllText((Join-Path $testRepo 'payload\agents\codesign_auditor.toml'))
-    Assert-SixLineCard -Text $architectureSkill -Label 'lifecycle source skill'
-    Assert-Contains $architectureSkill '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains $architectureSkill '按用户完成条件、改动风险和仓库要求选择必要的定向测试、隔离数据端到端、性能/调用量、经授权真实数据烟测、全量测试与交付独立审查'
-    Assert-Contains $architectureSkill '工作模式与阶段及执行权限正交'
-    Assert-Contains $architectureSkill '探索不是正式版本交付'
-    Assert-Contains $architectureImplementer '完整已确认六行交付卡'
-    Assert-Contains $architectureImplementer '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains $architectureEvidence '只检查六行交付卡的字段是否完整'
-    Assert-Contains $architectureAuditor '六行交付卡是唯一事实源'
-    Assert-Contains $architectureAuditor '探索卡不进入审查'
-    Assert-Contains $architectureAuditor '不要强迫不适用、未授权或被风险门控跳过的步骤'
     $expectedHatchFiles = @('LICENSE.txt','SKILL.md','agents/openai.yaml','references/animation-rows.md','references/codex-pet-contract.md','references/qa-rubric.md','scripts/compose_atlas.py','scripts/derive_running_left_from_running_right.py','scripts/extract_strip_frames.py','scripts/inspect_frames.py','scripts/make_contact_sheet.py','scripts/prepare_pet_run.py','scripts/render_animation_previews.py','scripts/validate_atlas.py')
     $payloadHatch = Join-Path $testRepo 'payload\skills\hatch-pet'
     $payloadFiles = @(Get-ChildItem -LiteralPath $payloadHatch -Force -Recurse -File)
@@ -119,7 +93,7 @@ try {
     $homeBefore = Get-TreeSnapshot $testHome
     $repoBeforeNoComponent = Get-TreeSnapshot $testRepo
     Assert-True -Condition (Invoke-Captured $installScript @('-CodexHome', $testHome)) -Message 'install all-components preview succeeds'
-    Assert-Contains $capturedOutput 'COMPONENT architecture-collaboration'; Assert-Contains $capturedOutput 'COMPONENT hatch-pet'
+    Assert-Contains $capturedOutput 'COMPONENT shared-configuration'; Assert-Contains $capturedOutput 'COMPONENT hatch-pet'
     Assert-True -Condition (((Get-TreeSnapshot $testHome) -join "`n") -eq ($homeBefore -join "`n")) -Message 'all install preview writes nothing'
     Assert-True -Condition (!(Invoke-Captured $installScript @('-Apply', '-CodexHome', $testHome))) -Message 'install Apply without component rejects'
     Assert-True -Condition ($capturedError -match 'requires -Component') -Message 'install missing component error is explicit'
@@ -127,11 +101,11 @@ try {
     Assert-True -Condition (!(Invoke-Captured $syncScript @('-Apply', '-PlanHash', ('0' * 64), '-CodexHome', $testHome))) -Message 'sync Apply without component rejects'
     Assert-True -Condition ($capturedError -match 'requires -Component') -Message 'sync missing component error is explicit'
     Assert-True -Condition (!(Invoke-Captured $uninstallScript @('-Apply', '-PlanHash', ('0' * 64), '-CodexHome', $testHome))) -Message 'uninstall Apply without component rejects'
-    Assert-Contains $capturedOutput 'COMPONENT architecture-collaboration'; Assert-Contains $capturedOutput 'COMPONENT hatch-pet'
+    Assert-Contains $capturedOutput 'COMPONENT shared-configuration'; Assert-Contains $capturedOutput 'COMPONENT hatch-pet'
     Assert-True -Condition ($capturedError -match 'requires -Component') -Message 'uninstall missing component error is explicit'
     Assert-True -Condition (((Get-TreeSnapshot $testHome) -join "`n") -eq ($homeBefore -join "`n") -and ((Get-TreeSnapshot $testRepo) -join "`n") -eq ($repoBeforeNoComponent -join "`n")) -Message 'no-component Apply preserves home and repo'
 
-    Set-Manifest -Repo $testRepo -Components @([pscustomobject]@{ name='a'; owned=@('skills/decision-led-engineering'); dependencies=@() }, [pscustomobject]@{ name='b'; owned=@('skills/decision-led-engineering/SKILL.md'); dependencies=@() })
+    Set-Manifest -Repo $testRepo -Components @([pscustomobject]@{ name='a'; owned=@('skills/decision-led-engineering-v2-1'); dependencies=@() }, [pscustomobject]@{ name='b'; owned=@('skills/decision-led-engineering-v2-1/SKILL.md'); dependencies=@() })
     Assert-True -Condition (!(Invoke-Captured $installScript @('-Component','a','-CodexHome',$testHome))) -Message 'nested owned paths reject'
     [IO.File]::WriteAllText($manifestPath, $manifestJson)
     Set-Manifest -Repo $testRepo -Components @([pscustomobject]@{ name='a'; owned=@('AGENTS.md'); dependencies=@() }, [pscustomobject]@{ name='b'; owned=@('agents/../AGENTS.md'); dependencies=@() })
@@ -139,8 +113,8 @@ try {
     [IO.File]::WriteAllText($manifestPath, $manifestJson)
     foreach ($overlapComponents in @(
         @([pscustomobject]@{ name='A'; owned=@('AGENTS.md'); dependencies=@() }, [pscustomobject]@{ name='a'; owned=@('agents/codesign_auditor.toml'); dependencies=@() }),
-        @([pscustomobject]@{ name='A'; owned=@('skills/decision-led-engineering'); dependencies=@() }, [pscustomobject]@{ name='B'; owned=@('SKILLS/DECISION-LED-ENGINEERING'); dependencies=@() }),
-        @([pscustomobject]@{ name='A'; owned=@('skills/decision-led-engineering'); dependencies=@() }, [pscustomobject]@{ name='B'; owned=@('SKILLS/DECISION-LED-ENGINEERING/SKILL.md'); dependencies=@() })
+        @([pscustomobject]@{ name='A'; owned=@('skills/decision-led-engineering-v2-1'); dependencies=@() }, [pscustomobject]@{ name='B'; owned=@('SKILLS/DECISION-LED-ENGINEERING-V2-1'); dependencies=@() }),
+        @([pscustomobject]@{ name='A'; owned=@('skills/decision-led-engineering-v2-1'); dependencies=@() }, [pscustomobject]@{ name='B'; owned=@('SKILLS/DECISION-LED-ENGINEERING/SKILL.md'); dependencies=@() })
     )) {
         Set-Manifest -Repo $testRepo -Components $overlapComponents
         Assert-True -Condition (!(Invoke-Captured $installScript @('-Component','A','-CodexHome',$testHome))) -Message 'case-insensitive component/path overlap rejects'
@@ -157,33 +131,16 @@ try {
     }
     [IO.File]::WriteAllText($manifestPath, $manifestJson)
 
-    Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration','-CodexHome',$testHome)) -Message 'architecture installs alone'
-    Assert-True -Condition ((Get-TreeSnapshot $testHome | Where-Object { $_ -match '^(AGENTS|agents|skills\\decision-led-engineering)' }).Count -eq 5) -Message 'architecture installs five files'
-    foreach ($architectureRelative in @('AGENTS.md','agents/codesign_auditor.toml','agents/codesign_evidence.toml','agents/codesign_implementer.toml','skills/decision-led-engineering/SKILL.md')) { Assert-True -Condition (Test-Path (Join-Path $testHome ($architectureRelative -replace '/', '\')) -PathType Leaf) -Message "architecture file $architectureRelative installed" }
-    $installedArchitectureSkill = [IO.File]::ReadAllText((Join-Path $testHome 'skills\decision-led-engineering\SKILL.md'))
-    $installedArchitectureImplementer = [IO.File]::ReadAllText((Join-Path $testHome 'agents\codesign_implementer.toml'))
-    $installedArchitectureEvidence = [IO.File]::ReadAllText((Join-Path $testHome 'agents\codesign_evidence.toml'))
-    $installedArchitectureAuditor = [IO.File]::ReadAllText((Join-Path $testHome 'agents\codesign_auditor.toml'))
-    Assert-SixLineCard -Text $installedArchitectureSkill -Label 'lifecycle installed skill'
-    Assert-Contains $installedArchitectureSkill '唯一基线：（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains $installedArchitectureSkill '代码、测试、真实数据、运行进程、Git'
-    Assert-Contains $installedArchitectureSkill '工作模式与阶段及执行权限正交'
-    Assert-Contains $installedArchitectureSkill '探索不是正式版本交付'
-    Assert-Contains $installedArchitectureImplementer '完整已确认六行交付卡'
-    Assert-Contains $installedArchitectureImplementer '唯一基线（独立 / 补充 D-___ / 替代 D-___）'
-    Assert-Contains $installedArchitectureImplementer '前级失败立即停止并分类'
-    Assert-Contains $installedArchitectureImplementer '探索：只做获批、可撤销的单次可运行实验切片'
-    Assert-Contains $installedArchitectureImplementer '不要求全量测试、独立审查或提交'
-    Assert-Contains $installedArchitectureEvidence '不代替主线程制作或确认交付卡'
-    Assert-Contains $installedArchitectureAuditor '核对交付验证是否按必要性遵循“纯逻辑定向测试 → 隔离数据端到端 → 性能/调用量 → 经授权真实数据烟测 → 全量测试”'
-    Assert-Contains $installedArchitectureAuditor '探索卡不进入审查'
-    Assert-Contains $installedArchitectureAuditor '不要强迫不适用、未授权或被风险门控跳过的步骤'
-    Assert-True -Condition (!(Test-Path (Join-Path $testHome 'skills\hatch-pet'))) -Message 'architecture excludes hatch'
+    Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','shared-configuration','-CodexHome',$testHome)) -Message 'shared configuration installs alone'
+    $sharedConfigHash = (Get-FileHash -LiteralPath (Join-Path $testRepo 'payload\AGENTS.md')).Hash
+    Assert-True -Condition ((@(Get-TreeSnapshot $testHome) -join ',') -eq "AGENTS.md|$sharedConfigHash") -Message 'shared component installs only the global AGENTS file'
 
     $ledHome = Join-Path $testRoot 'led-home'
-    Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration-v2','-CodexHome',$ledHome)) -Message 'LED v2 installs independently'
-    $ledBeforeV21 = @(Get-TreeSnapshot $ledHome)
-    Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration-v2-1','-CodexHome',$ledHome)) -Message 'LED v2.1 installs alongside LED v2'
+    foreach ($retired in @('architecture-collaboration','architecture-collaboration-v2')) {
+        Assert-True -Condition (!(Invoke-Captured $installScript @('-Apply','-Component',$retired,'-CodexHome',$ledHome))) -Message "retired component $retired cannot install"
+        Assert-True -Condition ($capturedError -match 'Unknown component') -Message "retired component $retired is absent from the manifest"
+    }
+    Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration-v2-1','-CodexHome',$ledHome)) -Message 'LED v2.1 installs independently'
     $ledV21Paths = @(
         'agents\led_v21_implementer.toml',
         'agents\led_v21_acceptance.toml',
@@ -195,9 +152,8 @@ try {
         $payloadFile = Join-Path $testRepo "payload\$relative"
         '{0}|{1}' -f $relative, (Get-FileHash -LiteralPath $payloadFile -Algorithm SHA256).Hash
     })
-    $expectedLedFiles = $ledBeforeV21 + $ledV21Files
-    $ledDifferences = @(Compare-Object -ReferenceObject $expectedLedFiles -DifferenceObject @(Get-TreeSnapshot $ledHome))
-    Assert-True -Condition ($ledDifferences.Count -eq 0) -Message 'LED v2.1 installs its skill, implementer, acceptance tester, and auditor alongside LED v2'
+    $ledDifferences = @(Compare-Object -ReferenceObject $ledV21Files -DifferenceObject @(Get-TreeSnapshot $ledHome))
+    Assert-True -Condition ($ledDifferences.Count -eq 0) -Message 'LED v2.1 installs its skill, implementer, acceptance tester, and auditor'
 
     $evidenceHome = Join-Path $testRoot 'evidence-home'
     Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','gather-evidence','-CodexHome',$evidenceHome)) -Message 'evidence skill installs without LED'
@@ -240,7 +196,7 @@ try {
     Assert-True -Condition ((Get-ChildItem -LiteralPath (Join-Path $hatchHome 'skills\hatch-pet') -Force -Recurse -File).Count -eq 14) -Message 'hatch installs 14 files'
     foreach ($relative in $expectedHatchFiles) { $installed = Join-Path $hatchHome ('skills\hatch-pet\' + ($relative -replace '/', '\')); $payload = Join-Path $testRepo ('payload\skills\hatch-pet\' + ($relative -replace '/', '\')); Assert-True -Condition ((Get-FileHash $installed -Algorithm SHA256).Hash -eq (Get-FileHash $payload -Algorithm SHA256).Hash) -Message "hatch installed hash $relative" }
     Assert-True -Condition ((Get-FileHash $imagegen -Algorithm SHA256).Hash -eq $imagegenHash) -Message 'system dependency is unchanged'
-    foreach ($architectureRelative in @('AGENTS.md','agents/codesign_auditor.toml','agents/codesign_evidence.toml','agents/codesign_implementer.toml','skills/decision-led-engineering/SKILL.md')) { Assert-True -Condition (!(Test-Path (Join-Path $hatchHome ($architectureRelative -replace '/', '\')))) -Message "hatch excludes $architectureRelative" }
+    foreach ($architectureRelative in @('AGENTS.md','agents/led_v21_auditor.toml','agents/led_v21_implementer.toml','agents/led_v21_acceptance.toml','skills/decision-led-engineering-v2-1/SKILL.md')) { Assert-True -Condition (!(Test-Path (Join-Path $hatchHome ($architectureRelative -replace '/', '\')))) -Message "hatch excludes $architectureRelative" }
 
     foreach ($blockedName in @('credentials.txt','debug.log','.codex-collaboration-kit-staging-test','token-store.db')) { Write-TestFile (Join-Path $testRepo ('payload\skills\hatch-pet\' + $blockedName)) 'blocked' }
     $blockedHome = Join-Path $testRoot 'blocked-home'; Write-TestFile (Join-Path $blockedHome 'skills\.system\imagegen\SKILL.md') 'dependency'
@@ -252,7 +208,7 @@ try {
     $repoBeforeSync = Get-TreeSnapshot $testRepo
     Write-TestFile (Join-Path $hatchHome 'skills\hatch-pet\new-safe.txt') 'new safe'
     Assert-True -Condition (Invoke-Captured $syncScript @('-CodexHome',$hatchHome)) -Message 'sync all preview succeeds'
-    Assert-Contains $capturedOutput 'COMPONENT architecture-collaboration'; Assert-Contains $capturedOutput 'COMPONENT hatch-pet'
+    Assert-Contains $capturedOutput 'COMPONENT shared-configuration'; Assert-Contains $capturedOutput 'COMPONENT hatch-pet'
     Assert-True -Condition (@($capturedOutput | Where-Object { $_ -match '^PLANHASH ' }).Count -eq 0) -Message 'all sync preview has no global PlanHash'
     Assert-True -Condition (((Get-TreeSnapshot $testRepo) -join "`n") -eq ($repoBeforeSync -join "`n")) -Message 'all sync preview writes nothing'
     Assert-True -Condition (Invoke-Captured $syncScript @('-Component','hatch-pet','-CodexHome',$hatchHome)) -Message 'owned hatch preview succeeds'
@@ -280,7 +236,7 @@ try {
     Assert-True -Condition (Invoke-Captured $syncScript @('-Apply','-Component','agent-fresh_agent','-PlanHash',$freshAgentHash,'-CodexHome',$hatchHome)) -Message 'unknown agent applies'
     $manifestAfterUnknown = Get-Content $manifestPath -Raw | ConvertFrom-Json
     Assert-True -Condition (@($manifestAfterUnknown.components).Count -eq ($initialComponentCount + 2) -and @($manifestAfterUnknown.components | Where-Object name -eq 'FreshSkill').Count -eq 1 -and @($manifestAfterUnknown.components | Where-Object name -eq 'agent-fresh_agent').Count -eq 1) -Message 'unknown components are separate manifest entries'
-    Assert-True -Condition ((@($manifestAfterUnknown.components | Where-Object name -eq 'architecture-collaboration').Count -eq 1) -and (@($manifestAfterUnknown.components | Where-Object name -eq 'hatch-pet').Count -eq 1)) -Message 'original components remain complete'
+    Assert-True -Condition ((@($manifestAfterUnknown.components | Where-Object name -eq 'shared-configuration').Count -eq 1) -and (@($manifestAfterUnknown.components | Where-Object name -eq 'hatch-pet').Count -eq 1)) -Message 'original components remain complete'
     $freshSkillEntry = @($manifestAfterUnknown.components | Where-Object name -eq 'FreshSkill')[0]; $freshAgentEntry = @($manifestAfterUnknown.components | Where-Object name -eq 'agent-fresh_agent')[0]
     Assert-True -Condition ([string]$freshSkillEntry.owned[0] -eq 'skills/FreshSkill' -and @($freshSkillEntry.dependencies).Count -eq 0 -and [string]$freshAgentEntry.owned[0] -eq 'agents/fresh_agent.toml' -and @($freshAgentEntry.dependencies).Count -eq 0) -Message 'unknown owned specs and dependencies are exact'
     Assert-True -Condition ((Test-Path (Join-Path $testRepo 'payload\skills\FreshSkill\SKILL.md')) -and (Test-Path (Join-Path $testRepo 'payload\agents\fresh_agent.toml'))) -Message 'unknown payload files are present'
@@ -294,17 +250,18 @@ try {
     Assert-True -Condition (!(Invoke-Captured $syncScript @('-Apply','-Component','StaleSkill','-PlanHash',$staleHash,'-CodexHome',$hatchHome))) -Message 'stale hash rejects changed candidate'
     Assert-True -Condition ($capturedError -match 'PLANHASH mismatch') -Message 'stale hash reports mismatch'
     Assert-True -Condition (((Get-TreeSnapshot $testRepo) -join "`n") -eq ($staleRepoBefore -join "`n")) -Message 'stale hash preserves complete repo'
-    Write-TestFile (Join-Path $hatchHome 'skills\architecture-collaboration\SKILL.md') 'collision'
+    Write-TestFile (Join-Path $hatchHome 'skills\shared-configuration\SKILL.md') 'collision'
     $collisionRepoBefore = Get-TreeSnapshot $testRepo
-    Assert-True -Condition (!(Invoke-Captured $syncScript @('-Component','architecture-collaboration','-CodexHome',$hatchHome))) -Message 'candidate component name collision blocks'
+    Assert-True -Condition (!(Invoke-Captured $syncScript @('-Component','shared-configuration','-CodexHome',$hatchHome))) -Message 'candidate component name collision blocks'
     Assert-Contains $capturedOutput 'CANDIDATE-NAME-CONFLICT'; Assert-True -Condition (((Get-TreeSnapshot $testRepo) -join "`n") -eq ($collisionRepoBefore -join "`n")) -Message 'collision preserves repo'
     Assert-True -Condition (Invoke-Captured $syncScript @('-Component','hatch-pet','-CodexHome',$hatchHome)) -Message 'manifest remains readable after candidate rejection'
 
     $dualRepo = Join-Path $testRoot 'dual-repo'; Copy-Item $repoRoot $dualRepo -Recurse -Force
     $dualHome = Join-Path $testRoot 'dual-home'; New-Item -ItemType Directory -Force -Path $dualHome | Out-Null
     Write-TestFile (Join-Path $dualHome 'skills\.system\imagegen\SKILL.md') 'dependency'
-    Assert-True -Condition (Invoke-Captured (Join-Path $dualRepo 'install.ps1') @('-Apply','-Component','architecture-collaboration','-CodexHome',$dualHome)) -Message "dual architecture install: $capturedError"
-    Assert-True -Condition (Test-Path (Join-Path $dualHome 'AGENTS.md')) -Message 'dual architecture owned file exists'
+    Assert-True -Condition (Invoke-Captured (Join-Path $dualRepo 'install.ps1') @('-Apply','-Component','shared-configuration','-CodexHome',$dualHome)) -Message "dual shared configuration install: $capturedError"
+    Assert-True -Condition (Invoke-Captured (Join-Path $dualRepo 'install.ps1') @('-Apply','-Component','architecture-collaboration-v2-1','-CodexHome',$dualHome)) -Message 'dual LED v2.1 install'
+    Assert-True -Condition (Test-Path (Join-Path $dualHome 'AGENTS.md')) -Message 'dual shared configuration file exists'
     Assert-True -Condition (Invoke-Captured (Join-Path $dualRepo 'install.ps1') @('-Apply','-Component','hatch-pet','-CodexHome',$dualHome)) -Message "dual hatch install: $capturedError"
     Assert-True -Condition (Test-Path (Join-Path $dualHome 'skills\hatch-pet\SKILL.md')) -Message 'dual hatch owned file exists'
     $extraPath = Join-Path $dualHome 'skills\hatch-pet\extra.txt'; Write-TestFile $extraPath 'extra'; $extraHash = (Get-FileHash $extraPath -Algorithm SHA256).Hash
@@ -361,12 +318,12 @@ try {
         $bootstrapRepo = Join-Path $testRoot ('bootstrap-' + $entry.Replace('.ps1','')); Copy-Item $repoRoot $bootstrapRepo -Recurse -Force
         Remove-Item -LiteralPath (Join-Path $bootstrapRepo 'lib') -Recurse -Force
         New-TestJunction -Link (Join-Path $bootstrapRepo 'lib') -Target $externalLib
-        Assert-True -Condition (!(Invoke-Captured (Join-Path $bootstrapRepo $entry) @('-Component','architecture-collaboration','-CodexHome',(Join-Path $testRoot 'bootstrap-home')))) -Message "$entry rejects external helper"
+        Assert-True -Condition (!(Invoke-Captured (Join-Path $bootstrapRepo $entry) @('-Component','shared-configuration','-CodexHome',(Join-Path $testRoot 'bootstrap-home')))) -Message "$entry rejects external helper"
         Assert-True -Condition (!(Test-Path $marker)) -Message "$entry does not execute external helper"
     }
     $rootLinkTarget = Join-Path $testRoot 'root-link-target'; New-Item -ItemType Directory -Force -Path $rootLinkTarget | Out-Null
     $rootLink = Join-Path $testRoot 'root-link'; New-TestJunction $rootLink $rootLinkTarget
-    Assert-True -Condition (!(Invoke-Captured $uninstallScript @('-Component','architecture-collaboration','-CodexHome',$rootLink))) -Message 'uninstall rejects CodexHome junction'
+    Assert-True -Condition (!(Invoke-Captured $uninstallScript @('-Component','shared-configuration','-CodexHome',$rootLink))) -Message 'uninstall rejects CodexHome junction'
     $liveJunctionHome = Join-Path $testRoot 'live-junction-home'; New-Item -ItemType Directory -Force -Path $liveJunctionHome | Out-Null; Write-TestFile (Join-Path $liveJunctionHome 'skills\.system\imagegen\SKILL.md') 'dependency'
     $liveTarget = Join-Path $testRoot 'live-hatch-target'; New-Item -ItemType Directory -Force -Path $liveTarget | Out-Null; Write-TestFile (Join-Path $liveTarget 'SKILL.md') 'untouched'
     New-Item -ItemType Directory -Force -Path (Join-Path $liveJunctionHome 'skills') | Out-Null; New-TestJunction (Join-Path $liveJunctionHome 'skills\hatch-pet') $liveTarget
