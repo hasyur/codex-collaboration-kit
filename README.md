@@ -4,7 +4,7 @@
 
 | 工作流 | 维护路径 |
 | --- | --- |
-| LED v2.1 | `payload/skills/decision-led-engineering-v2-1/`，配套实施、产品验收和代码审查角色 |
+| LED v2.1 | `payload/skills/decision-led-engineering-v2-1/` |
 | 取证 | `payload/skills/gather-evidence/`，角色为 `payload/agents/evidence_collector.toml` |
 | 视觉设计工作流 | `payload/skills/visual-design-workflow/` |
 | 跨领域技术顾问 | `payload/skills/technical-advisor/` |
@@ -28,13 +28,21 @@ PowerShell 安装器默认只预览，组件名见 `components.json`。
 
 `grill`、`architect` 和 `architecture-collaboration-v2-1` 可分别安装。主线程可直接使用 `$grill` 或 `$architect` 讨论设计，选用 `$decision-led-engineering-v2-1` 时可直接接续对话、已有设计文档或前两个技能的结论。
 
-`gather-evidence` 独立安装，包含 `$gather-evidence` 技能和 `evidence_collector` 角色。启用技能后默认先派取证者。LED v2.1 调查跨文件或运行证据时默认使用该技能，`architecture-collaboration-v2-1` 安装实施、产品验收与代码审查角色。
+`architecture-collaboration-v2-1` 只安装技能。主线程按本轮任务和难度委派通用 Subagent，明确每项工作的责任和交付要求。
 
-从含旧取证角色的 v2.1 升级时，先安装 `gather-evidence`，再更新 v2.1。确认运行目录中的 `agents/led_v21_evidence.toml` 与旧版 kit 一致后可移除该旧副本。
+`gather-evidence` 独立安装，包含 `$gather-evidence` 技能和 `evidence_collector` 角色。启用该技能后默认先派取证者。
 
 Hatch Pet 依赖目标环境已有的系统 `imagegen` 技能。其他组件的角色文件随组件保存，目标环境按已有配置注册所需角色。本库不包含账户配置与完整 `config.toml`。
 
 技术顾问保留远程已有的恢复副本；本次不修改外部项目及现有目录链接。需要恢复时，安装器将其安装到 `.codex/skills/technical-advisor`，不会重建外部项目链接。
+
+### 从含固定角色的 LED v2.1 升级
+
+按前面的命令预览并安装 `architecture-collaboration-v2-1`。安装器只处理当前组件清单中的文件，旧角色副本由使用者手动清理。
+
+在目标 `CodexHome/agents` 中核对 `led_v21_implementer.toml`、`led_v21_acceptance.toml` 和 `led_v21_auditor.toml`。对照总库提交 `5e4aa95` 的 `payload/agents/`，确认一致后才手动移除对应运行副本。有差异时记录并报告，保留原文件。配置中若有相应的显式角色注册，移除对应副本时一并清理该注册。
+
+更早从内置取证角色迁移时，先独立安装 `gather-evidence`，再更新 LED v2.1。`agents/led_v21_evidence.toml` 的对照版本为 `8c5f45e`，同样在确认一致后才手动移除。
 
 ## Nagi 技能的本地维护
 

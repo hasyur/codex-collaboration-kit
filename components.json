@@ -20,9 +20,6 @@
     {
       "name": "architecture-collaboration-v2-1",
       "owned": [
-        "agents/led_v21_implementer.toml",
-        "agents/led_v21_acceptance.toml",
-        "agents/led_v21_auditor.toml",
         "skills/decision-led-engineering-v2-1"
       ],
       "dependencies": []

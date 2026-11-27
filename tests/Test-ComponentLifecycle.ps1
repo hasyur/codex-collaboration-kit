@@ -112,9 +112,9 @@ try {
     Assert-True -Condition (!(Invoke-Captured $installScript @('-Component','a','-CodexHome',$testHome))) -Message 'out-of-bound manifest path rejects'
     [IO.File]::WriteAllText($manifestPath, $manifestJson)
     foreach ($overlapComponents in @(
-        @([pscustomobject]@{ name='A'; owned=@('AGENTS.md'); dependencies=@() }, [pscustomobject]@{ name='a'; owned=@('agents/codesign_auditor.toml'); dependencies=@() }),
+        @([pscustomobject]@{ name='A'; owned=@('AGENTS.md'); dependencies=@() }, [pscustomobject]@{ name='a'; owned=@('agents/evidence_collector.toml'); dependencies=@() }),
         @([pscustomobject]@{ name='A'; owned=@('skills/decision-led-engineering-v2-1'); dependencies=@() }, [pscustomobject]@{ name='B'; owned=@('SKILLS/DECISION-LED-ENGINEERING-V2-1'); dependencies=@() }),
-        @([pscustomobject]@{ name='A'; owned=@('skills/decision-led-engineering-v2-1'); dependencies=@() }, [pscustomobject]@{ name='B'; owned=@('SKILLS/DECISION-LED-ENGINEERING/SKILL.md'); dependencies=@() })
+        @([pscustomobject]@{ name='A'; owned=@('skills/decision-led-engineering-v2-1'); dependencies=@() }, [pscustomobject]@{ name='B'; owned=@('SKILLS/DECISION-LED-ENGINEERING-V2-1/SKILL.md'); dependencies=@() })
     )) {
         Set-Manifest -Repo $testRepo -Components $overlapComponents
         Assert-True -Condition (!(Invoke-Captured $installScript @('-Component','A','-CodexHome',$testHome))) -Message 'case-insensitive component/path overlap rejects'
@@ -142,9 +142,6 @@ try {
     }
     Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration-v2-1','-CodexHome',$ledHome)) -Message 'LED v2.1 installs independently'
     $ledV21Paths = @(
-        'agents\led_v21_implementer.toml',
-        'agents\led_v21_acceptance.toml',
-        'agents\led_v21_auditor.toml',
         'skills\decision-led-engineering-v2-1\SKILL.md',
         'skills\decision-led-engineering-v2-1\agents\openai.yaml'
     )
@@ -153,7 +150,21 @@ try {
         '{0}|{1}' -f $relative, (Get-FileHash -LiteralPath $payloadFile -Algorithm SHA256).Hash
     })
     $ledDifferences = @(Compare-Object -ReferenceObject $ledV21Files -DifferenceObject @(Get-TreeSnapshot $ledHome))
-    Assert-True -Condition ($ledDifferences.Count -eq 0) -Message 'LED v2.1 installs its skill, implementer, acceptance tester, and auditor'
+    Assert-True -Condition ($ledDifferences.Count -eq 0) -Message 'LED v2.1 installs only its skill files'
+
+    $ledUpgradeHome = Join-Path $testRoot 'led-upgrade-home'
+    $ledUpgradeSkill = Join-Path $ledUpgradeHome 'skills\decision-led-engineering-v2-1\SKILL.md'
+    Write-TestFile $ledUpgradeSkill 'previous LED skill'
+    $legacyAgents = Join-Path $ledUpgradeHome 'agents'
+    foreach ($legacyRole in @('led_v21_implementer', 'led_v21_acceptance', 'led_v21_auditor')) {
+        Write-TestFile (Join-Path $legacyAgents "$legacyRole.toml") "local instructions for $legacyRole"
+    }
+    $legacyRolesBefore = Get-TreeSnapshot $legacyAgents
+    Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','architecture-collaboration-v2-1','-CodexHome',$ledUpgradeHome)) -Message 'LED v2.1 upgrades over a previous skill and role files'
+    Assert-Contains $capturedOutput 'UPDATE skills/decision-led-engineering-v2-1/SKILL.md'
+    Assert-True -Condition ((Get-FileHash -LiteralPath $ledUpgradeSkill -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath (Join-Path $ledHome 'skills\decision-led-engineering-v2-1\SKILL.md') -Algorithm SHA256).Hash) -Message 'upgraded LED skill matches the fresh install'
+    $legacyRoleChanges = @(Compare-Object -ReferenceObject $legacyRolesBefore -DifferenceObject @(Get-TreeSnapshot $legacyAgents))
+    Assert-True -Condition ($legacyRoleChanges.Count -eq 0) -Message 'LED v2.1 upgrade preserves legacy role files for manual cleanup'
 
     $evidenceHome = Join-Path $testRoot 'evidence-home'
     Assert-True -Condition (Invoke-Captured $installScript @('-Apply','-Component','gather-evidence','-CodexHome',$evidenceHome)) -Message 'evidence skill installs without LED'
@@ -196,7 +207,7 @@ try {
     Assert-True -Condition ((Get-ChildItem -LiteralPath (Join-Path $hatchHome 'skills\hatch-pet') -Force -Recurse -File).Count -eq 14) -Message 'hatch installs 14 files'
     foreach ($relative in $expectedHatchFiles) { $installed = Join-Path $hatchHome ('skills\hatch-pet\' + ($relative -replace '/', '\')); $payload = Join-Path $testRepo ('payload\skills\hatch-pet\' + ($relative -replace '/', '\')); Assert-True -Condition ((Get-FileHash $installed -Algorithm SHA256).Hash -eq (Get-FileHash $payload -Algorithm SHA256).Hash) -Message "hatch installed hash $relative" }
     Assert-True -Condition ((Get-FileHash $imagegen -Algorithm SHA256).Hash -eq $imagegenHash) -Message 'system dependency is unchanged'
-    foreach ($architectureRelative in @('AGENTS.md','agents/led_v21_auditor.toml','agents/led_v21_implementer.toml','agents/led_v21_acceptance.toml','skills/decision-led-engineering-v2-1/SKILL.md')) { Assert-True -Condition (!(Test-Path (Join-Path $hatchHome ($architectureRelative -replace '/', '\')))) -Message "hatch excludes $architectureRelative" }
+    foreach ($otherComponentPath in @('AGENTS.md','agents/evidence_collector.toml','skills/decision-led-engineering-v2-1/SKILL.md')) { Assert-True -Condition (!(Test-Path (Join-Path $hatchHome ($otherComponentPath -replace '/', '\')))) -Message "hatch excludes $otherComponentPath" }
 
     foreach ($blockedName in @('credentials.txt','debug.log','.codex-collaboration-kit-staging-test','token-store.db')) { Write-TestFile (Join-Path $testRepo ('payload\skills\hatch-pet\' + $blockedName)) 'blocked' }
     $blockedHome = Join-Path $testRoot 'blocked-home'; Write-TestFile (Join-Path $blockedHome 'skills\.system\imagegen\SKILL.md') 'dependency'
@@ -265,7 +276,8 @@ try {
     Assert-True -Condition (Invoke-Captured (Join-Path $dualRepo 'install.ps1') @('-Apply','-Component','hatch-pet','-CodexHome',$dualHome)) -Message "dual hatch install: $capturedError"
     Assert-True -Condition (Test-Path (Join-Path $dualHome 'skills\hatch-pet\SKILL.md')) -Message 'dual hatch owned file exists'
     $extraPath = Join-Path $dualHome 'skills\hatch-pet\extra.txt'; Write-TestFile $extraPath 'extra'; $extraHash = (Get-FileHash $extraPath -Algorithm SHA256).Hash
-    $dualArchSnapshot = @(Get-TreeSnapshot $dualHome | Where-Object { $_ -match '^(AGENTS|agents|skills\\decision-led-engineering)' })
+    $dualArchSnapshot = @(Get-TreeSnapshot $dualHome | Where-Object { $_ -match '^(AGENTS\.md\||skills\\decision-led-engineering-v2-1\\)' })
+    Assert-True -Condition ($dualArchSnapshot.Count -eq (1 + $ledV21Paths.Count)) -Message 'combined install includes the shared configuration and LED v2.1 skill'
     $imagegenSnapshot = Get-TreeSnapshot (Join-Path $dualHome 'skills\.system\imagegen')
     $dualBeforeUninstall = Get-TreeSnapshot $dualHome
     Assert-True -Condition (Invoke-Captured (Join-Path $dualRepo 'uninstall.ps1') @('-Component','hatch-pet','-CodexHome',$dualHome)) -Message 'hatch uninstall preview succeeds'
@@ -275,7 +287,7 @@ try {
     Assert-True -Condition (((Get-TreeSnapshot $dualHome) -join "`n") -eq ($dualBeforeUninstall -join "`n")) -Message 'uninstall preview writes nothing'
     Assert-True -Condition (Invoke-Captured (Join-Path $dualRepo 'uninstall.ps1') @('-Apply','-Component','hatch-pet','-PlanHash',$uninstallHash1,'-CodexHome',$dualHome)) -Message 'hatch uninstall applies alone'
     Assert-True -Condition (@(Get-TreeSnapshot $dualHome | Where-Object { $_ -match 'skills\\hatch-pet\\' }).Count -eq 1) -Message 'extra hatch file preserved'
-    $dualArchAfter = @(Get-TreeSnapshot $dualHome | Where-Object { $_ -match '^(AGENTS|agents|skills\\decision-led-engineering)' })
+    $dualArchAfter = @(Get-TreeSnapshot $dualHome | Where-Object { $_ -match '^(AGENTS\.md\||skills\\decision-led-engineering-v2-1\\)' })
     Assert-True -Condition (($dualArchAfter -join "`n") -eq ($dualArchSnapshot -join "`n")) -Message 'architecture hashes preserved on hatch uninstall'
     Assert-True -Condition ((Test-Path $extraPath) -and ((Get-FileHash $extraPath -Algorithm SHA256).Hash -eq $extraHash)) -Message 'extra hatch file and hash preserved'
     Assert-True -Condition (((Get-TreeSnapshot (Join-Path $dualHome 'skills\.system\imagegen')) -join "`n") -eq ($imagegenSnapshot -join "`n")) -Message 'dependency hashes preserved on uninstall'

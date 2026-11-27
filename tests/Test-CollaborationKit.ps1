@@ -266,7 +266,7 @@ try {
     $installParentReal = Join-Path $testRoot 'install-parent-real'
     New-Item -ItemType Directory -Force -Path (Join-Path $installParentReal 'agents') | Out-Null
     New-TestJunction -Link (Join-Path $installParentHome 'agents') -Target (Join-Path $installParentReal 'agents')
-    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $installParentRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'architecture-collaboration-v2-1', '-CodexHome', $installParentHome))) -Message 'install rejects reparse target parent'
+    Assert-True -Condition (!(Invoke-Captured -ScriptPath (Join-Path $installParentRepo 'install.ps1') -Arguments @('-Apply', '-Component', 'gather-evidence', '-CodexHome', $installParentHome))) -Message 'install rejects reparse target agents parent'
     Assert-True -Condition ($capturedError -match 'reparse point') -Message "install target parent reparse rejection is explicit: $capturedError"
 
     $syncRootRepo = Join-Path $testRoot 'sync-root-reparse-repo'
